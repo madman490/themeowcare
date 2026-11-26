@@ -77,7 +77,9 @@ export default function Layout() {
   const { t, lang, setLang } = useI18n();
   const { userId, profile, mySitter, notifications } = useAuth();
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   const sitterBadge = notifications.filter((n) => !n.read_at && ["booking_new", "booking_cancelled", "announcement"].includes(n.kind)).length;
 
   return (
