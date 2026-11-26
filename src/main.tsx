@@ -12,6 +12,7 @@ import Bookings from "./pages/Bookings";
 import Dashboard from "./pages/Dashboard";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
+import { Privacy, Terms } from "./pages/Legal";
 
 function NotFound() {
   const { t } = useI18n();
@@ -33,6 +34,8 @@ createRoot(document.getElementById("root")!).render(
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="account" element={<Account />} />
               <Route path="admin" element={<Admin />} />
+              <Route path="privacy" element={<Privacy />} />
+              <Route path="terms" element={<Terms />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

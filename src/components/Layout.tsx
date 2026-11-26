@@ -114,7 +114,10 @@ export default function Layout() {
       </main>
       <footer>
         <div className="wrap foot">
-          <div><strong>🐾 The Meowcare</strong><br /><span>{t("footer")}</span></div>
+          <div>
+            <strong>🐾 The Meowcare</strong><br /><span>{t("footer")}</span>
+            <br /><Link to="/privacy">{t("legal.privacy")}</Link> · <Link to="/terms">{t("legal.terms")}</Link>
+          </div>
           <div>
             <a href="https://themeowtel.al" target="_blank" rel="noopener">themeowtel.al</a> · Instagram @themeowtel.al
             <br />WhatsApp: +355 68 990 0950

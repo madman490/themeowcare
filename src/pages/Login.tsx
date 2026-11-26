@@ -77,6 +77,15 @@ export default function Login() {
         {mode === "signup" && (
           <label className="check"><input type="checkbox" checked={asSitter} onChange={(e) => setAsSitter(e.target.checked)} /> <span>{t("auth.asSitter")}</span></label>
         )}
+        {mode === "signup" && (
+          <p className="muted" style={{ margin: 0, fontSize: ".88rem" }}>
+            {t("auth.consentA")}
+            <Link to="/terms" target="_blank">{t("auth.consentTerms")}</Link>
+            {t("auth.consentAnd")}
+            <Link to="/privacy" target="_blank">{t("auth.consentPrivacy")}</Link>
+            {t("auth.consentEnd")}
+          </p>
+        )}
         <button className="btn" type="submit" disabled={busy}>{busy ? t("saving") : mode === "login" ? t("auth.login") : t("auth.signup")}</button>
         <Status msg={msg} />
         <div className="actions" style={{ justifyContent: "space-between" }}>
