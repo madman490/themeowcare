@@ -1,0 +1,159 @@
+// Sends an email for every new row in public.notifications.
+// Triggered by a Supabase Database Webhook (table: notifications, event: INSERT).
+//
+// Secrets (Supabase dashboard -> Edge Functions -> Secrets):
+//   RESEND_API_KEY   API key from resend.com
+//   EMAIL_FROM       e.g. "The Meowcare <njoftime@themeowcare.al>" (a domain verified in Resend)
+//   SITE_URL         e.g. "https://themeowcare.al"
+//   WEBHOOK_SECRET   any long random string; the webhook sends it in the "x-webhook-secret" header
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
+
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+type Lang = "sq" | "en";
+interface NotificationRow {
+  id: string;
+  user_id: string;
+  kind: string;
+  data: Record<string, unknown>;
+  booking_id: string | null;
+}
+
+const env = (k: string) => Deno.env.get(k) ?? "";
+const SITE_URL = env("SITE_URL").replace(/\/$/, "") || "http://localhost:5173";
+
+const esc = (v: unknown) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+const SERVICE: Record<Lang, Record<string, string>> = {
+  sq: { short: "Vizitë e shkurtër (30 min)", long: "Vizitë e gjatë (60 min)", night: "Qëndrim nate" },
+  en: { short: "Short visit (30 min)", long: "Long visit (60 min)", night: "Overnight stay" },
+};
+
+function fmtDate(iso: unknown, lang: Lang) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return isNaN(d.getTime()) ? String(iso ?? "") : d.toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+function render(n: NotificationRow, lang: Lang): { subject: string; lines: string[]; cta: string; link: string } {
+  const d = n.data;
+  const dates = `${fmtDate(d.start_date, lang)} → ${fmtDate(d.end_date, lang)}`;
+  const svc = SERVICE[lang][String(d.service)] ?? "";
+  const total = d.estimated_total != null ? `${Number(d.estimated_total).toLocaleString("en-US")} L` : "";
+  const sq = lang === "sq";
+  switch (n.kind) {
+    case "booking_new":
+      return {
+        subject: sq ? `Kërkesë e re nga ${d.client_name}` : `New booking request from ${d.client_name}`,
+        lines: [
+          sq ? `${d.client_name} ju dërgoi një kërkesë për rezervim.` : `${d.client_name} sent you a booking request.`,
+          `${svc} · ${dates} · ${d.cats} ${sq ? "mace" : "cat(s)"} · ${total}`,
+          sq ? "Pranojeni ose refuzojeni nga paneli juaj." : "Accept or decline it from your dashboard.",
+        ],
+        cta: sq ? "Hap rezervimet" : "Open bookings",
+        link: `${SITE_URL}/dashboard?tab=bookings`,
+      };
+    case "booking_accepted":
+      return {
+        subject: sq ? `${d.sitter_name} pranoi rezervimin tuaj` : `${d.sitter_name} accepted your booking`,
+        lines: [
+          sq ? `Lajm i mirë! ${d.sitter_name} pranoi kërkesën tuaj.` : `Good news! ${d.sitter_name} accepted your request.`,
+          `${svc} · ${dates} · ${total}`,
+          sq ? "Shkruajini në WhatsApp për të lënë takimin e njohjes." : "Message them on WhatsApp to arrange the meet & greet.",
+        ],
+        cta: sq ? "Shiko rezervimin" : "View booking",
+        link: `${SITE_URL}/bookings`,
+      };
+    case "booking_declined":
+      return {
+        subject: sq ? `${d.sitter_name} nuk mund ta pranojë rezervimin` : `${d.sitter_name} can't take your booking`,
+        lines: [
+          sq ? `${d.sitter_name} nuk është i lirë për ${dates}.` : `${d.sitter_name} isn't available for ${dates}.`,
+          sq ? "Provoni një kujdestar tjetër në The Meowcare." : "Try another sitter on The Meowcare.",
+        ],
+        cta: sq ? "Gjej kujdestar tjetër" : "Find another sitter",
+        link: `${SITE_URL}/`,
+      };
+    case "booking_completed":
+      return {
+        subject: sq ? `Si shkoi me ${d.sitter_name}?` : `How did it go with ${d.sitter_name}?`,
+        lines: [
+          sq ? `Rezervimi me ${d.sitter_name} përfundoi.` : `Your booking with ${d.sitter_name} is complete.`,
+          sq ? "Një vlerësim i shkurtër ndihmon pronarët e tjerë të maceve." : "A short review helps other cat owners.",
+        ],
+        cta: sq ? "Lini një vlerësim" : "Leave a review",
+        link: `${SITE_URL}/bookings`,
+      };
+    case "booking_cancelled":
+      return {
+        subject: sq ? `${d.client_name} anuloi rezervimin` : `${d.client_name} cancelled the booking`,
+        lines: [
+          sq ? `${d.client_name} anuloi rezervimin për ${dates}.` : `${d.client_name} cancelled the booking for ${dates}.`,
+        ],
+        cta: sq ? "Hap rezervimet" : "Open bookings",
+        link: `${SITE_URL}/dashboard?tab=bookings`,
+      };
+    default:
+      return {
+        subject: `The Meowcare: ${d.title}`,
+        lines: [String(d.title ?? ""), String(d.body ?? "")].filter(Boolean),
+        cta: sq ? "Hap panelin" : "Open dashboard",
+        link: `${SITE_URL}/dashboard?tab=news`,
+      };
+  }
+}
+
+function html(r: ReturnType<typeof render>, lang: Lang) {
+  const footer = lang === "sq"
+    ? "Merrni këtë email sepse keni llogari në The Meowcare. Mund t'i çaktivizoni email-et te Llogaria ime."
+    : "You get this email because you have a The Meowcare account. You can turn emails off under My account.";
+  return `<!doctype html><html><body style="margin:0;background:#fffcf6;font-family:Arial,Helvetica,sans-serif;color:#1f1a17">
+<div style="max-width:520px;margin:0 auto;padding:28px 20px">
+  <div style="font-size:20px;font-weight:800;margin-bottom:20px">🐾 The Meowcare</div>
+  <div style="background:#ffffff;border-radius:18px;padding:24px;border:1px solid #ece2d3">
+    <h1 style="font-size:20px;margin:0 0 14px">${esc(r.subject)}</h1>
+    ${r.lines.map((l) => `<p style="margin:0 0 10px;line-height:1.5;white-space:pre-line">${esc(l)}</p>`).join("")}
+    <p style="margin:20px 0 0"><a href="${esc(r.link)}" style="background:#f5a623;color:#3a2803;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px;display:inline-block">${esc(r.cta)}</a></p>
+  </div>
+  <p style="font-size:12px;color:#6b625b;margin-top:18px">${esc(footer)}</p>
+</div></body></html>`;
+}
+
+Deno.serve(async (req) => {
+  const secret = env("WEBHOOK_SECRET");
+  if (!secret || req.headers.get("x-webhook-secret") !== secret) {
+    return new Response("unauthorized", { status: 401 });
+  }
+  const payload = await req.json().catch(() => null);
+  const n: NotificationRow | undefined = payload?.record;
+  if (!n?.id || payload?.table !== "notifications" || payload?.type !== "INSERT") {
+    return new Response("ignored", { status: 200 });
+  }
+
+  const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+  const { data: profile } = await admin.from("profiles").select("language, email_notifications").eq("id", n.user_id).maybeSingle();
+  if (!profile?.email_notifications) return new Response("emails off", { status: 200 });
+  const { data: userData } = await admin.auth.admin.getUserById(n.user_id);
+  const to = userData?.user?.email;
+  if (!to) return new Response("no email", { status: 200 });
+
+  const lang: Lang = profile.language === "en" ? "en" : "sq";
+  const r = render(n, lang);
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: env("EMAIL_FROM") || "The Meowcare <onboarding@resend.dev>",
+      to: [to],
+      subject: r.subject,
+      html: html(r, lang),
+      text: [...r.lines, "", `${r.cta}: ${r.link}`].join("\n"),
+    }),
+  });
+  if (!res.ok) {
+    console.error("Resend error", res.status, await res.text());
+    return new Response("email failed", { status: 502 });
+  }
+  await admin.from("notifications").update({ emailed_at: new Date().toISOString() }).eq("id", n.id);
+  return new Response("sent", { status: 200 });
+});

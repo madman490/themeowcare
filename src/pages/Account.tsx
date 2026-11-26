@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../lib/auth";
+import { normalizePhone } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { errorMessage, supabase } from "../lib/supabase";
+import type { Lang } from "../lib/types";
+import { Status } from "../components/ui";
+import RequireLogin from "../components/RequireLogin";
+
+function AccountInner() {
+  const { t, setLang } = useI18n();
+  const { profile, email, userId, refreshProfile } = useAuth();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [language, setLanguage] = useState<Lang>("sq");
+  const [emails, setEmails] = useState(true);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!profile) return;
+    setName(profile.full_name);
+    setPhone(profile.phone ? `+${profile.phone}` : "");
+    setLanguage(profile.language);
+    setEmails(profile.email_notifications);
+  }, [profile]);
+
+  async function save() {
+    const p = phone.trim() ? normalizePhone(phone) : null;
+    if (phone.trim() && !p) return setMsg({ ok: false, text: t("book.needContact") });
+    const { error } = await supabase.from("profiles")
+      .update({ full_name: name.trim(), phone: p, language, email_notifications: emails }).eq("id", userId!);
+    if (error) return setMsg({ ok: false, text: errorMessage(error) });
+    setLang(language);
+    setMsg({ ok: true, text: t("acc.saved") });
+    refreshProfile();
+  }
+
+  return (
+    <div className="wrap join">
+      <h1 className="page-title">{t("acc.title")}</h1>
+      <p className="muted">{t("acc.lead")}</p>
+      <div className="form">
+        <div className="field full"><span>{t("acc.email")}</span><span className="muted" style={{ fontWeight: 400 }}>{email}</span></div>
+        <label className="field"><span>{t("acc.name")}</span><input id="acc-name" maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span>{t("acc.phone")}</span><input id="acc-phone" type="tel" autoComplete="tel" placeholder="+355 6X XXX XXXX" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label className="field"><span>{t("acc.language")}</span>
+          <select id="acc-lang" value={language} onChange={(e) => setLanguage(e.target.value as Lang)}>
+            <option value="sq">Shqip</option><option value="en">English</option>
+          </select>
+        </label>
+        <label className="check full"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> <span>{t("acc.emailNotif")}</span></label>
+        <div className="full actions">
+          <button className="btn" type="button" onClick={save}>{t("acc.save")}</button>
+          <Link className="btn btn-ghost" to="/reset-password">{t("acc.changePassword")}</Link>
+          <Status msg={msg} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Account() {
+  return <RequireLogin><AccountInner /></RequireLogin>;
+}

@@ -1,0 +1,400 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "../lib/auth";
+import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
+import type { Announcement, Booking, BookingStatus, Sitter, Skill, SpokenLanguage } from "../lib/types";
+import { Avatar, Empty, Status, StatusPill } from "../components/ui";
+import RequireLogin from "../components/RequireLogin";
+
+type Tab = "bookings" | "avail" | "profile" | "news";
+type Msg = { ok: boolean; text: string } | null;
+
+// ------------------------------------------------------------------ bookings inbox
+function Inbox() {
+  const { t, lang } = useI18n();
+  const { userId, markKindsRead } = useAuth();
+  const [rows, setRows] = useState<Booking[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { markKindsRead(["booking_new", "booking_cancelled"]); }, [markKindsRead]);
+
+  const load = useCallback(async () => {
+    const { data, error: e } = await supabase.from("bookings").select("*").eq("sitter_id", userId!).order("created_at", { ascending: false });
+    if (e) setError(errorMessage(e));
+    setRows((data as Booking[]) ?? []);
+  }, [userId]);
+
+  useEffect(() => {
+    load();
+    const ch = supabase.channel(`inbox-${userId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `sitter_id=eq.${userId}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [userId, load]);
+
+  async function setStatus(id: string, status: BookingStatus) {
+    const { error: e } = await supabase.rpc("set_booking_status", { p_booking: id, p_status: status });
+    if (e) setError(errorMessage(e));
+    load();
+  }
+
+  if (rows == null) return <p className="muted">{t("loading")}</p>;
+  const order: Record<BookingStatus, number> = { pending: 0, accepted: 1, completed: 2, declined: 3, cancelled: 4 };
+  const sorted = [...rows].sort((a, b) => order[a.status] - order[b.status] || b.created_at.localeCompare(a.created_at));
+  return (
+    <>
+      {error && <div className="notice">{error}</div>}
+      {rows.length === 0 && <Empty title={t("inbox.none.t")} text={t("inbox.none.p")} />}
+      {sorted.map((b) => (
+        <div className="req" key={b.id}>
+          <div className="req-head"><strong className="sitter-name">{b.client_name}</strong><StatusPill status={b.status} /></div>
+          <dl>
+            <dt>{t("book.service")}</dt><dd>{t(`svc.${b.service}`)}</dd>
+            <dt>{t("trips.dates")}</dt><dd>{fmtDay(b.start_date, lang)} → {fmtDay(b.end_date, lang)}</dd>
+            <dt>{t("book.cats")}</dt><dd>{b.cats}</dd>
+            {b.service !== "night" && <><dt>{t("book.visits")}</dt><dd>{b.visits_per_day}</dd></>}
+            {b.medication && <><dt>{t("req.meds")}</dt><dd>{t("yes")}</dd></>}
+            <dt>{t("req.phone")}</dt><dd>+{b.client_phone}</dd>
+            <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
+            {b.notes && <><dt>{t("req.notes")}</dt><dd>{b.notes}</dd></>}
+            <dt>{t("req.received")}</dt><dd>{fmtStamp(b.created_at, lang)}</dd>
+          </dl>
+          <div className="actions">
+            {b.status === "pending" && <>
+              <button className="btn btn-sm" type="button" onClick={() => setStatus(b.id, "accepted")}>{t("act.accept")}</button>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setStatus(b.id, "declined")}>{t("act.decline")}</button>
+            </>}
+            {b.status === "accepted" && (
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setStatus(b.id, "completed")}>{t("act.done")}</button>
+            )}
+            {["pending", "accepted"].includes(b.status) && (
+              <a className="wa-link" href={`https://wa.me/${b.client_phone}`} target="_blank" rel="noopener">{t("act.waClient")}</a>
+            )}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ availability
+function Availability({ sitter }: { sitter: Sitter }) {
+  const { t, lang } = useI18n();
+  const { refreshSitter } = useAuth();
+  const [weekdays, setWeekdays] = useState<Set<number>>(new Set(sitter.weekdays));
+  const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [booked, setBooked] = useState<Set<string>>(new Set());
+  const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const [dirty, setDirty] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const today = todayISO();
+
+  useEffect(() => {
+    (async () => {
+      const [b, acc] = await Promise.all([
+        supabase.from("sitter_blocked_dates").select("day").eq("sitter_id", sitter.id).gte("day", today),
+        supabase.from("bookings").select("start_date, end_date").eq("sitter_id", sitter.id).eq("status", "accepted"),
+      ]);
+      const days = new Set(((b.data as { day: string }[]) ?? []).map((x) => x.day));
+      setBlocked(days); setSaved(new Set(days));
+      const bk = new Set<string>();
+      ((acc.data as { start_date: string; end_date: string }[]) ?? []).forEach((r) => datesBetween(r.start_date, r.end_date).forEach((d) => bk.add(d)));
+      setBooked(bk);
+    })();
+  }, [sitter.id, today]);
+
+  const toggle = <T,>(set: Set<T>, v: T) => { const n = new Set(set); n.has(v) ? n.delete(v) : n.add(v); return n; };
+
+  async function save() {
+    setMsg(null);
+    const add = [...blocked].filter((d) => !saved.has(d) && d >= today).map((day) => ({ sitter_id: sitter.id, day }));
+    const remove = [...saved].filter((d) => !blocked.has(d));
+    const results = await Promise.all([
+      supabase.from("sitters").update({ weekdays: [...weekdays].sort() }).eq("id", sitter.id),
+      add.length ? supabase.from("sitter_blocked_dates").insert(add) : Promise.resolve({ error: null }),
+      remove.length ? supabase.from("sitter_blocked_dates").delete().eq("sitter_id", sitter.id).in("day", remove) : Promise.resolve({ error: null }),
+    ]);
+    const err = results.find((r) => r.error)?.error;
+    if (err) return setMsg({ ok: false, text: errorMessage(err) });
+    setSaved(new Set(blocked)); setDirty(false);
+    setMsg({ ok: true, text: t("avail.saved") });
+    refreshSitter();
+  }
+
+  const first = new Date(Date.UTC(month.y, month.m, 1));
+  const daysIn = new Date(Date.UTC(month.y, month.m + 1, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7;
+  const go = (delta: number) => setMonth(({ y, m }) => { let mm = m + delta, yy = y; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } return { y: yy, m: mm }; });
+
+  return (
+    <>
+      <section className="panel">
+        <h3>{t("avail.weekdays")}</h3>
+        <p className="muted" style={{ margin: 0 }}>{t("avail.weekdaysP")}</p>
+        <div className="wd">
+          {WEEK.map((d) => (
+            <button key={d} type="button" className={weekdays.has(d) ? "on" : ""} aria-pressed={weekdays.has(d)}
+              onClick={() => { setWeekdays(toggle(weekdays, d)); setDirty(true); setMsg(null); }}>
+              {t(`dow.${d}` as "dow.1")}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="panel">
+        <h3>{t("avail.dates")}</h3>
+        <p className="muted" style={{ margin: 0 }}>{t("avail.datesP")}</p>
+        <div className="cal">
+          <div className="cal-head">
+            <button className="btn btn-ghost btn-sm" type="button" aria-label={t("avail.prev")} onClick={() => go(-1)}>←</button>
+            <strong>{first.toLocaleDateString(locale(lang), { month: "long", year: "numeric", timeZone: "UTC" })}</strong>
+            <button className="btn btn-ghost btn-sm" type="button" aria-label={t("avail.next")} onClick={() => go(1)}>→</button>
+          </div>
+          <div className="cal-grid">
+            {WEEK.map((d) => <div key={`h${d}`} className="dow">{t(`dow.${d}` as "dow.1")}</div>)}
+            {Array.from({ length: lead }, (_, i) => <div key={`e${i}`} />)}
+            {Array.from({ length: daysIn }, (_, i) => {
+              const date = new Date(Date.UTC(month.y, month.m, i + 1));
+              const iso = toISO(date);
+              const past = iso < today;
+              const isBlocked = blocked.has(iso);
+              const cls = ["day", past && "past", isBlocked ? "blocked" : !weekdays.has(date.getUTCDay()) && "off", booked.has(iso) && "booked", iso === today && "today"]
+                .filter(Boolean).join(" ");
+              return (
+                <button key={iso} type="button" className={cls} disabled={past} aria-pressed={isBlocked} aria-label={fmtDay(iso, lang)}
+                  onClick={() => { setBlocked(toggle(blocked, iso)); setDirty(true); setMsg(null); }}>
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="legend">
+          <span className="lg-free">{t("avail.free")}</span><span className="lg-blocked">{t("avail.blocked")}</span>
+          <span className="lg-off">{t("avail.off")}</span><span className="lg-booked">{t("avail.booked")}</span>
+        </div>
+      </section>
+      <div className="actions">
+        <button className="btn" type="button" onClick={save}>{t("avail.save")}</button>
+        {dirty && !msg ? <span className="status">{t("avail.unsaved")}</span> : <Status msg={msg} />}
+      </div>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ profile & prices
+const priceKeys = ["short", "long", "night", "meds"] as const;
+const priceField = { short: "price_short", long: "price_long", night: "price_night", meds: "price_meds" } as const;
+const defaults = { short: 1000, long: 1600, night: 3500, meds: 200 };
+
+function SitterForm({ existing, onSaved }: { existing: Sitter | null; onSaved: () => void }) {
+  const { t } = useI18n();
+  const { userId, profile } = useAuth();
+  const [f, setF] = useState(() => ({
+    display_name: existing?.display_name ?? profile?.full_name ?? "",
+    whatsapp: existing ? `+${existing.whatsapp}` : profile?.phone ? `+${profile.phone}` : "",
+    city: existing?.city ?? "Tiranë",
+    areas: existing?.areas ?? "",
+    tagline: existing?.tagline ?? "",
+    bio: existing?.bio ?? "",
+    years_experience: existing?.years_experience ?? 1,
+    max_cats: existing?.max_cats ?? 3,
+    extra_cat_price: existing?.extra_cat_price ?? 300,
+    languages: new Set<SpokenLanguage>(existing?.languages ?? ["sq"]),
+    skills: new Set<Skill>(existing?.skills ?? []),
+    has_own_cats: existing?.has_own_cats ?? false,
+    works_holidays: existing?.works_holidays ?? false,
+    is_listed: existing?.is_listed ?? true,
+  }));
+  const [prices, setPrices] = useState(() => Object.fromEntries(priceKeys.map((k) => {
+    const v = existing?.[priceField[k]];
+    return [k, { on: existing ? v != null : k !== "meds", value: String(v ?? defaults[k]) }];
+  })) as Record<(typeof priceKeys)[number], { on: boolean; value: string }>);
+  const [photo, setPhoto] = useState<string | null>(existing?.photo_path ?? null);
+  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const set = (k: keyof typeof f, v: unknown) => setF((o) => ({ ...o, [k]: v }));
+  const toggleIn = <T,>(k: "languages" | "skills", v: T) => setF((o) => {
+    const n = new Set(o[k] as Set<T>); n.has(v) ? n.delete(v) : n.add(v); return { ...o, [k]: n };
+  });
+
+  async function upload(file: File) {
+    if (!userId) return;
+    setUploading(true); setMsg(null);
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${userId}/photo-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+    setUploading(false);
+    if (error) return setMsg({ ok: false, text: errorMessage(error) });
+    setPhoto(path);
+    if (existing) {
+      await supabase.from("sitters").update({ photo_path: path }).eq("id", userId);
+      if (existing.photo_path) supabase.storage.from(PHOTO_BUCKET).remove([existing.photo_path]);
+      onSaved();
+    }
+  }
+
+  async function save() {
+    const wa = normalizePhone(f.whatsapp);
+    if (!f.display_name.trim()) return setMsg({ ok: false, text: t("j.errName") });
+    if (!wa) return setMsg({ ok: false, text: t("j.errWa") });
+    const p = (k: (typeof priceKeys)[number]) => (prices[k].on && Number(prices[k].value) > 0 ? Math.round(Number(prices[k].value)) : null);
+    if (p("short") == null && p("long") == null && p("night") == null) return setMsg({ ok: false, text: t("j.errSvc") });
+    setBusy(true); setMsg(null);
+    const row = {
+      id: userId, display_name: f.display_name.trim(), whatsapp: wa, city: f.city, areas: f.areas.trim(), tagline: f.tagline.trim(),
+      bio: f.bio.trim(), years_experience: Number(f.years_experience) || 0, max_cats: Number(f.max_cats) || 1,
+      extra_cat_price: Number(f.extra_cat_price) || 0, languages: [...f.languages], skills: [...f.skills],
+      has_own_cats: f.has_own_cats, works_holidays: f.works_holidays, is_listed: f.is_listed,
+      price_short: p("short"), price_long: p("long"), price_night: p("night"), price_meds: p("meds"), photo_path: photo,
+    };
+    const { error } = await supabase.from("sitters").upsert(row);
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: errorMessage(error) });
+    setMsg({ ok: true, text: t("j.saved") });
+    onSaved();
+  }
+
+  return (
+    <div className="form">
+      <div className="field full">
+        <span>{t("j.photo")}</span>
+        <div className="photo-row">
+          <Avatar sitter={{ id: userId ?? "x", display_name: f.display_name || "?", photo_path: photo }} large />
+          <label className="btn btn-ghost btn-sm">
+            {uploading ? t("j.photoUploading") : t("j.photoUpload")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden
+              onChange={(e) => { const file = e.target.files?.[0]; if (file) upload(file); e.target.value = ""; }} />
+          </label>
+          <small className="muted">{t("j.photoHint")}</small>
+        </div>
+      </div>
+      <label className="field"><span>{t("j.name")}</span><input id="j-name" maxLength={40} value={f.display_name} onChange={(e) => set("display_name", e.target.value)} /></label>
+      <label className="field"><span>{t("j.wa")}</span>
+        <input id="j-wa" type="tel" placeholder="+355 69 123 4567" value={f.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} />
+        <small>{t("j.waHint")}</small>
+      </label>
+      <label className="field"><span>{t("f.city")}</span>
+        <select id="j-city" value={f.city} onChange={(e) => set("city", e.target.value)}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select>
+      </label>
+      <label className="field"><span>{t("j.areas")}</span><input id="j-areas" maxLength={80} placeholder={t("j.areasPh")} value={f.areas} onChange={(e) => set("areas", e.target.value)} /></label>
+      <label className="field full"><span>{t("j.tagline")}</span><input id="j-tagline" maxLength={60} placeholder={t("j.taglinePh")} value={f.tagline} onChange={(e) => set("tagline", e.target.value)} /></label>
+      <label className="field full"><span>{t("j.bio")}</span><textarea id="j-bio" rows={4} maxLength={1000} placeholder={t("j.bioPh")} value={f.bio} onChange={(e) => set("bio", e.target.value)} /></label>
+      <label className="field"><span>{t("j.years")}</span><input id="j-years" type="number" min={0} max={60} value={f.years_experience} onChange={(e) => set("years_experience", e.target.value)} /></label>
+      <label className="field"><span>{t("j.maxCats")}</span><input id="j-maxcats" type="number" min={1} max={10} value={f.max_cats} onChange={(e) => set("max_cats", e.target.value)} /></label>
+      <fieldset className="full">
+        <legend>{t("j.services")}</legend>
+        {priceKeys.map((k) => (
+          <div className="svc-row" key={k}>
+            <label><input type="checkbox" checked={prices[k].on} onChange={(e) => setPrices((o) => ({ ...o, [k]: { ...o[k], on: e.target.checked } }))} /> <span>{t(`svc.${k}`)}</span></label>
+            <input type="number" min={0} step={100} inputMode="numeric" aria-label={t(`svc.${k}`)} disabled={!prices[k].on} value={prices[k].value}
+              onChange={(e) => setPrices((o) => ({ ...o, [k]: { ...o[k], value: e.target.value } }))} />
+          </div>
+        ))}
+        <div className="svc-row"><span>{t("j.extraCat")}</span>
+          <input id="j-extracat" type="number" min={0} step={50} value={f.extra_cat_price} onChange={(e) => set("extra_cat_price", e.target.value)} />
+        </div>
+      </fieldset>
+      <fieldset className="full"><legend>{t("j.skills")}</legend>
+        <div className="checks">{SKILLS.map((k) => (
+          <label className="check" key={k}><input type="checkbox" checked={f.skills.has(k)} onChange={() => toggleIn("skills", k)} /> <span>{t(`skill.${k}`)}</span></label>
+        ))}</div>
+      </fieldset>
+      <fieldset className="full"><legend>{t("j.langs")}</legend>
+        <div className="checks">{SPOKEN.map((k) => (
+          <label className="check" key={k}><input type="checkbox" checked={f.languages.has(k)} onChange={() => toggleIn("languages", k)} /> <span>{t(`lang.${k}`)}</span></label>
+        ))}</div>
+      </fieldset>
+      <div className="full checks">
+        <label className="check"><input type="checkbox" checked={f.has_own_cats} onChange={(e) => set("has_own_cats", e.target.checked)} /> <span>{t("j.ownCats")}</span></label>
+        <label className="check"><input type="checkbox" checked={f.works_holidays} onChange={(e) => set("works_holidays", e.target.checked)} /> <span>{t("j.holidays")}</span></label>
+        <label className="check"><input type="checkbox" checked={f.is_listed} onChange={(e) => set("is_listed", e.target.checked)} /> <span>{t("j.listed")}</span></label>
+      </div>
+      <div className="full actions">
+        <button className="btn" type="button" disabled={busy} onClick={save}>{busy ? t("saving") : t("j.save")}</button>
+        <Status msg={msg} />
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ updates from the team
+function News() {
+  const { t, lang } = useI18n();
+  const { notifications, userId } = useAuth();
+  const [items, setItems] = useState<Announcement[] | null>(null);
+  useEffect(() => {
+    supabase.from("announcements").select("*").order("created_at", { ascending: false }).limit(50)
+      .then(({ data }) => setItems((data as Announcement[]) ?? []));
+  }, []);
+  const unreadIds = useMemo(() => new Set(notifications.filter((n) => n.kind === "announcement" && !n.read_at).map((n) => String(n.data.announcement_id))), [notifications]);
+  useEffect(() => {
+    // opening this tab marks the team's updates as read
+    if (userId && unreadIds.size) {
+      supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).eq("kind", "announcement").is("read_at", null).then(() => {});
+    }
+  }, [userId, unreadIds]);
+  if (items == null) return <p className="muted">{t("loading")}</p>;
+  if (!items.length) return <p className="muted">{t("news.none")}</p>;
+  return (
+    <>
+      {items.map((a) => (
+        <article key={a.id} className={"ann" + (unreadIds.has(a.id) ? " unread" : "")}>
+          <div className="review-meta">{fmtStamp(a.created_at, lang)}</div>
+          <h3>{a.title}</h3>
+          {a.body && <p>{a.body}</p>}
+        </article>
+      ))}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ page
+function DashboardInner() {
+  const { t } = useI18n();
+  const { mySitter, refreshSitter, notifications } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const tab = (["bookings", "avail", "profile", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "bookings") as Tab;
+  const newBookings = notifications.filter((n) => !n.read_at && (n.kind === "booking_new" || n.kind === "booking_cancelled")).length;
+  const newNews = notifications.filter((n) => !n.read_at && n.kind === "announcement").length;
+
+  if (!mySitter) {
+    return (
+      <div className="wrap join">
+        <h1 className="page-title">{t("join.title")}</h1>
+        <p className="muted">{t("join.lead")}</p>
+        <div className="note" style={{ marginTop: 16 }}><strong>{t("join.verifyT")}</strong><span>{t("join.verifyP")}</span></div>
+        <div className="spacer" />
+        <SitterForm existing={null} onSaved={refreshSitter} />
+      </div>
+    );
+  }
+
+  const tabs: [Tab, string, number][] = [["bookings", t("dash.bookings"), newBookings], ["avail", t("dash.avail"), 0], ["profile", t("dash.profile"), 0], ["news", t("dash.news"), newNews]];
+  return (
+    <div className="wrap join">
+      <h1 className="page-title">{t("dash.title")}</h1>
+      <p className="muted">{t("dash.lead")}</p>
+      <nav className="subtabs">
+        {tabs.map(([k, label, n]) => (
+          <button key={k} type="button" aria-selected={tab === k} onClick={() => setParams({ tab: k })}>
+            {label}{n > 0 && <span className="badge">{n}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="panel">
+        {tab === "bookings" && <Inbox />}
+        {tab === "avail" && <Availability sitter={mySitter} />}
+        {tab === "profile" && <SitterForm existing={mySitter} onSaved={refreshSitter} />}
+        {tab === "news" && <News />}
+      </div>
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const { t } = useI18n();
+  return <RequireLogin message={t("join.signin")}><DashboardInner /></RequireLogin>;
+}
