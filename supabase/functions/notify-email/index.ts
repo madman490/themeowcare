@@ -153,12 +153,15 @@ Deno.serve(async (req) => {
 
   const lang: Lang = profile.language === "en" ? "en" : "sq";
   const r = render(n, lang);
-  const host = env("ZEPTOMAIL_HOST") || "api.zeptomail.com";
+  // accept "https://api.zeptomail.eu/" as well as "api.zeptomail.eu"
+  const host = (env("ZEPTOMAIL_HOST") || "api.zeptomail.com").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   const token = env("ZEPTOMAIL_TOKEN").replace(/^Zoho-enczapikey\s+/i, "");
   let res: Response;
   try {
-    res = await fetch(`https://${host.trim()}/v1.1/email`, {
+    res = await fetch(`https://${host}/v1.1/email`, {
     method: "POST",
+    // never hang: answer the database with a reason well before its 30 s timeout
+    signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Zoho-enczapikey ${token}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       from: { address: env("EMAIL_FROM_ADDRESS"), name: env("EMAIL_FROM_NAME") || "The Meowcare" },
@@ -169,8 +172,11 @@ Deno.serve(async (req) => {
     }),
     });
   } catch (e) {
-    console.error("ZeptoMail unreachable", host, String(e));
-    return new Response(`email failed: could not reach ${host} (${String(e).slice(0, 150)})`, { status: 502 });
+    const why = e instanceof DOMException && e.name === "TimeoutError"
+      ? `no answer within 10 seconds. ZEPTOMAIL_HOST must be api.zeptomail.eu or api.zeptomail.com, not the smtp address`
+      : String(e).slice(0, 150);
+    console.error("ZeptoMail unreachable", host, why);
+    return new Response(`email failed: could not reach ${host}: ${why}`, { status: 502 });
   }
   if (!res.ok) {
     // ZeptoMail's error explains the cause (bad token, unverified sender, ...); it never contains the token
