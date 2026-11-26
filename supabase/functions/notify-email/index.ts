@@ -155,7 +155,9 @@ Deno.serve(async (req) => {
   const r = render(n, lang);
   const host = env("ZEPTOMAIL_HOST") || "api.zeptomail.com";
   const token = env("ZEPTOMAIL_TOKEN").replace(/^Zoho-enczapikey\s+/i, "");
-  const res = await fetch(`https://${host}/v1.1/email`, {
+  let res: Response;
+  try {
+    res = await fetch(`https://${host.trim()}/v1.1/email`, {
     method: "POST",
     headers: { Authorization: `Zoho-enczapikey ${token}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -165,10 +167,16 @@ Deno.serve(async (req) => {
       htmlbody: html(r, lang),
       textbody: [...r.lines, "", `${r.cta}: ${r.link}`].join("\n"),
     }),
-  });
+    });
+  } catch (e) {
+    console.error("ZeptoMail unreachable", host, String(e));
+    return new Response(`email failed: could not reach ${host} (${String(e).slice(0, 150)})`, { status: 502 });
+  }
   if (!res.ok) {
-    console.error("ZeptoMail error", res.status, await res.text());
-    return new Response("email failed", { status: 502 });
+    // ZeptoMail's error explains the cause (bad token, unverified sender, ...); it never contains the token
+    const detail = (await res.text()).slice(0, 400);
+    console.error("ZeptoMail error", res.status, detail);
+    return new Response(`email failed: ZeptoMail ${res.status} via ${host} from ${env("EMAIL_FROM_ADDRESS")}: ${detail}`, { status: 502 });
   }
   await admin.from("notifications").update({ emailed_at: new Date().toISOString() }).eq("id", n.id);
   return new Response("sent", { status: 200 });
