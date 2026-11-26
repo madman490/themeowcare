@@ -40,8 +40,9 @@ The edge function `supabase/functions/notify-email` turns each new row into an e
 3. **Edge Functions → Secrets**: add `ZEPTOMAIL_TOKEN`, `ZEPTOMAIL_HOST` (`api.zeptomail.eu` or `api.zeptomail.com`),
    `EMAIL_FROM_ADDRESS` (`care@themeowtel.al`), `EMAIL_FROM_NAME` (`The Meowcare`), `SITE_URL` (the live address)
    and `WEBHOOK_SECRET` (any long random string).
-4. **Database → Webhooks → Create a new hook**: table `notifications`, event **Insert**, type **Supabase Edge Functions**,
-   function `notify-email`, and add an HTTP header `x-webhook-secret` with the same value as `WEBHOOK_SECRET`.
+4. **Connect the database**: in SQL Editor run `select vault.create_secret('<WEBHOOK_SECRET>', 'notify_email_webhook_secret');`
+   with the same value as `WEBHOOK_SECRET`, then run `supabase/migrations/20261127010000_email_webhook.sql`.
+   (Do not also create a dashboard Database Webhook for `notifications`, or every email is sent twice.)
 
 ## Publish the site
 
