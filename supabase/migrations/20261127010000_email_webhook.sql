@@ -31,7 +31,9 @@ begin
   perform net.http_post(
     url := 'https://hgobrzguollkrwasepri.supabase.co/functions/v1/notify-email',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', secret),
-    body := jsonb_build_object('type', 'INSERT', 'table', 'notifications', 'record', to_jsonb(new))
+    body := jsonb_build_object('type', 'INSERT', 'table', 'notifications', 'record', to_jsonb(new)),
+    -- the default (5 s) is too short when the function starts cold and then calls ZeptoMail
+    timeout_milliseconds := 30000
   );
   return new;
 exception when others then
