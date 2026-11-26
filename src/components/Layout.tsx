@@ -80,7 +80,7 @@ export default function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-  const sitterBadge = notifications.filter((n) => !n.read_at && ["booking_new", "booking_cancelled", "announcement"].includes(n.kind)).length;
+  const sitterBadge = notifications.filter((n) => !n.read_at && ["booking_new", "booking_cancelled", "announcement", "sitter_verified"].includes(n.kind)).length;
 
   return (
     <>

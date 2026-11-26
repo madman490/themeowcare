@@ -110,6 +110,8 @@ const sq = {
   "n.booking_completed": "Rezervimi me {sitter} përfundoi. Lini një vlerësim!",
   "n.booking_cancelled": "{client} anuloi rezervimin për {dates}",
   "n.announcement": "Njoftim nga The Meowcare: {title}",
+  "n.sitter_verified": "Urime! Profili juaj u verifikua nga The Meowtel.",
+  "dash.isVerified": "Profili juaj është i verifikuar nga The Meowtel. Klientët e shohin shenjën dhe ju shfaqeni më lart në kërkim.",
 
   "adm.title": "Paneli i administratorit", "adm.lead": "Dërgoni njoftime te kujdestarët, menaxhoni verifikimet dhe shikoni rezervimet.",
   "adm.sitters": "Kujdestarë", "adm.verified": "Të verifikuar", "adm.bookings": "Rezervime", "adm.anns": "Njoftime",
@@ -234,6 +236,8 @@ const en: Record<Key, string> = {
   "n.booking_completed": "Your booking with {sitter} is complete. Leave a review!",
   "n.booking_cancelled": "{client} cancelled the booking for {dates}",
   "n.announcement": "Update from The Meowcare: {title}",
+  "n.sitter_verified": "Congratulations! Your profile is now verified by The Meowtel.",
+  "dash.isVerified": "Your profile is verified by The Meowtel. Clients see the badge and you show up higher in search.",
 
   "adm.title": "Admin dashboard", "adm.lead": "Send updates to sitters, manage verification and see bookings.",
   "adm.sitters": "Sitters", "adm.verified": "Verified", "adm.bookings": "Bookings", "adm.anns": "Updates",

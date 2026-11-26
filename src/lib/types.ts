@@ -89,7 +89,8 @@ export type NotificationKind =
   | "booking_declined"
   | "booking_completed"
   | "booking_cancelled"
-  | "announcement";
+  | "announcement"
+  | "sitter_verified";
 
 export interface AppNotification {
   id: string;

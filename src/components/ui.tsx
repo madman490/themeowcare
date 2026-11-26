@@ -123,5 +123,6 @@ export function notificationText(n: AppNotification, t: ReturnType<typeof useI18
 export function notificationLink(n: AppNotification): string {
   if (n.kind === "booking_new" || n.kind === "booking_cancelled") return "/dashboard?tab=bookings";
   if (n.kind === "announcement") return "/dashboard?tab=news";
+  if (n.kind === "sitter_verified") return "/dashboard?tab=profile";
   return "/bookings";
 }

@@ -5,7 +5,7 @@ import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SP
 import { useI18n } from "../lib/i18n";
 import { errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
 import type { Announcement, Booking, BookingStatus, Sitter, Skill, SpokenLanguage } from "../lib/types";
-import { Avatar, Empty, Status, StatusPill } from "../components/ui";
+import { Avatar, Empty, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
 type Tab = "bookings" | "avail" | "profile" | "news";
@@ -354,8 +354,10 @@ function News() {
 // ------------------------------------------------------------------ page
 function DashboardInner() {
   const { t } = useI18n();
-  const { mySitter, refreshSitter, notifications } = useAuth();
+  const { mySitter, refreshSitter, notifications, markKindsRead } = useAuth();
   const [params, setParams] = useSearchParams();
+  const hasMySitter = !!mySitter;
+  useEffect(() => { if (hasMySitter) markKindsRead(["sitter_verified"]); }, [hasMySitter, markKindsRead]);
   const tab = (["bookings", "avail", "profile", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "bookings") as Tab;
   const newBookings = notifications.filter((n) => !n.read_at && (n.kind === "booking_new" || n.kind === "booking_cancelled")).length;
   const newNews = notifications.filter((n) => !n.read_at && n.kind === "announcement").length;
@@ -377,6 +379,11 @@ function DashboardInner() {
     <div className="wrap join">
       <h1 className="page-title">{t("dash.title")}</h1>
       <p className="muted">{t("dash.lead")}</p>
+      {mySitter.verified ? (
+        <div className="note" style={{ marginTop: 12 }}><Verified long /><div style={{ marginTop: 6 }}>{t("dash.isVerified")}</div></div>
+      ) : (
+        <div className="note" style={{ marginTop: 12 }}><strong>{t("join.verifyT")}</strong><span>{t("join.verifyP")}</span></div>
+      )}
       <nav className="subtabs">
         {tabs.map(([k, label, n]) => (
           <button key={k} type="button" aria-selected={tab === k} onClick={() => setParams({ tab: k })}>

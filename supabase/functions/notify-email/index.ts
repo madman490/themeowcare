@@ -93,6 +93,16 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         cta: sq ? "Hap rezervimet" : "Open bookings",
         link: `${SITE_URL}/dashboard?tab=bookings`,
       };
+    case "sitter_verified":
+      return {
+        subject: sq ? "Profili juaj u verifikua!" : "Your profile is verified!",
+        lines: [
+          sq ? `Urime, ${d.sitter_name}! Ekipi i The Meowtel verifikoi profilin tuaj.` : `Congratulations, ${d.sitter_name}! The Meowtel team has verified your profile.`,
+          sq ? "Klientët tani shohin shenjën \"I verifikuar\" dhe ju shfaqeni më lart në kërkim." : "Clients now see the \"Verified\" badge and you show up higher in search.",
+        ],
+        cta: sq ? "Hap panelin" : "Open dashboard",
+        link: `${SITE_URL}/dashboard`,
+      };
     default:
       return {
         subject: `The Meowcare: ${d.title}`,
