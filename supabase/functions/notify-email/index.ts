@@ -1,11 +1,15 @@
 // Sends an email for every new row in public.notifications.
 // Triggered by a Supabase Database Webhook (table: notifications, event: INSERT).
 //
+// Emails are delivered through ZeptoMail (Zoho's transactional email service).
+//
 // Secrets (Supabase dashboard -> Edge Functions -> Secrets):
-//   RESEND_API_KEY   API key from resend.com
-//   EMAIL_FROM       e.g. "The Meowcare <njoftime@themeowcare.al>" (a domain verified in Resend)
-//   SITE_URL         e.g. "https://themeowcare.al"
-//   WEBHOOK_SECRET   any long random string; the webhook sends it in the "x-webhook-secret" header
+//   ZEPTOMAIL_TOKEN      the Mail Agent's "Send Mail Token" (only the token, without "Zoho-enczapikey")
+//   ZEPTOMAIL_HOST       api.zeptomail.eu for EU accounts (zoho.eu), api.zeptomail.com otherwise
+//   EMAIL_FROM_ADDRESS   e.g. care@themeowtel.al (must be on a domain verified in ZeptoMail)
+//   EMAIL_FROM_NAME      e.g. The Meowcare
+//   SITE_URL             the live website, e.g. https://themeowcare.vercel.app
+//   WEBHOOK_SECRET       any long random string; the webhook sends it in the "x-webhook-secret" header
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -149,19 +153,21 @@ Deno.serve(async (req) => {
 
   const lang: Lang = profile.language === "en" ? "en" : "sq";
   const r = render(n, lang);
-  const res = await fetch("https://api.resend.com/emails", {
+  const host = env("ZEPTOMAIL_HOST") || "api.zeptomail.com";
+  const token = env("ZEPTOMAIL_TOKEN").replace(/^Zoho-enczapikey\s+/i, "");
+  const res = await fetch(`https://${host}/v1.1/email`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Zoho-enczapikey ${token}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      from: env("EMAIL_FROM") || "The Meowcare <onboarding@resend.dev>",
-      to: [to],
+      from: { address: env("EMAIL_FROM_ADDRESS"), name: env("EMAIL_FROM_NAME") || "The Meowcare" },
+      to: [{ email_address: { address: to } }],
       subject: r.subject,
-      html: html(r, lang),
-      text: [...r.lines, "", `${r.cta}: ${r.link}`].join("\n"),
+      htmlbody: html(r, lang),
+      textbody: [...r.lines, "", `${r.cta}: ${r.link}`].join("\n"),
     }),
   });
   if (!res.ok) {
-    console.error("Resend error", res.status, await res.text());
+    console.error("ZeptoMail error", res.status, await res.text());
     return new Response("email failed", { status: 502 });
   }
   await admin.from("notifications").update({ emailed_at: new Date().toISOString() }).eq("id", n.id);

@@ -3,7 +3,7 @@
 Cats-only sitter marketplace for Albania, part of the [The Meowtel](https://themeowtel.al) family.
 Clients find and book sitters; sitters manage their profile, prices, availability and bookings; admins verify sitters and send updates.
 
-**Stack:** React + TypeScript (Vite) on the front end, [Supabase](https://supabase.com) for accounts, database, photo storage and email notifications (through [Resend](https://resend.com)).
+**Stack:** React + TypeScript (Vite) on the front end, [Supabase](https://supabase.com) for accounts, database, photo storage and email notifications (delivered through [ZeptoMail](https://www.zoho.com/zeptomail/) from the `themeowtel.al` domain).
 
 ## Run it locally
 
@@ -16,8 +16,8 @@ Open http://localhost:5173. The Supabase project URL and **publishable** key liv
 
 ## One-time Supabase setup
 
-1. **Database.** In the Supabase dashboard open **SQL Editor → New query**, paste the whole of
-   `supabase/migrations/20261126000000_init.sql` and click **Run**.
+1. **Database.** In the Supabase dashboard open **SQL Editor → New query**, paste the whole of each file in
+   `supabase/migrations/` (oldest first) and click **Run**. Run each file once.
 2. **Make yourself admin.** Sign up on the site first, then run in the SQL Editor (with your email):
    ```sql
    update public.profiles set is_admin = true
@@ -25,19 +25,21 @@ Open http://localhost:5173. The Supabase project URL and **publishable** key liv
    ```
 3. **Login links.** **Authentication → URL Configuration**: set **Site URL** to the live address (for example `https://themeowcare.vercel.app`)
    and add `http://localhost:5173/**` and the live address followed by `/**` to **Redirect URLs**.
-4. **Sign-up emails.** Supabase's built-in email sender only allows a few emails per hour. For real use, connect Resend under
-   **Authentication → Emails → SMTP Settings** (host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key).
+4. **Sign-up emails.** Supabase's built-in email sender only delivers to team members, a few per hour. Connect ZeptoMail under
+   **Authentication → Emails → SMTP Settings**: host `smtp.zeptomail.eu` (EU account) or `smtp.zeptomail.com`, port `587`,
+   username `emailapikey`, password = the Mail Agent's Send Mail Token, sender `care@themeowtel.al`, name `The Meowcare`.
 
 ## Email notifications
 
-Every booking event and every admin update creates a row in `public.notifications` (shown in the app's bell menu).
-The edge function `supabase/functions/notify-email` turns each new row into an email in the recipient's language.
+Every booking event, verification and admin update creates a row in `public.notifications` (shown in the app's bell menu).
+The edge function `supabase/functions/notify-email` turns each new row into an email in the recipient's language and sends it through ZeptoMail.
 
-1. Create a free account at resend.com and an API key. To send from your own address, verify your domain in Resend.
+1. In ZeptoMail create a **Mail Agent** called "The Meowcare" on the verified domain `themeowtel.al` and copy its **Send Mail Token**.
 2. Deploy the function: **Edge Functions → Deploy a new function → Via editor**, name it `notify-email`,
    paste `supabase/functions/notify-email/index.ts`, and turn **off** "Verify JWT" (the webhook uses its own secret instead).
-3. **Edge Functions → Secrets**: add `RESEND_API_KEY`, `EMAIL_FROM` (e.g. `The Meowcare <njoftime@themeowcare.al>`),
-   `SITE_URL` (the live address) and `WEBHOOK_SECRET` (any long random string).
+3. **Edge Functions → Secrets**: add `ZEPTOMAIL_TOKEN`, `ZEPTOMAIL_HOST` (`api.zeptomail.eu` or `api.zeptomail.com`),
+   `EMAIL_FROM_ADDRESS` (`care@themeowtel.al`), `EMAIL_FROM_NAME` (`The Meowcare`), `SITE_URL` (the live address)
+   and `WEBHOOK_SECRET` (any long random string).
 4. **Database → Webhooks → Create a new hook**: table `notifications`, event **Insert**, type **Supabase Edge Functions**,
    function `notify-email`, and add an HTTP header `x-webhook-secret` with the same value as `WEBHOOK_SECRET`.
 
