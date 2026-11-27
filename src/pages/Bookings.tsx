@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { fmtDay, lek } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { channelName, errorMessage, supabase } from "../lib/supabase";
+import { BOOKING_COLUMNS, errorMessage, sitterContacts, supabase } from "../lib/supabase";
 import type { Booking, Review, Sitter } from "../lib/types";
 import { Avatar, ConfirmButton, Empty, Status, StatusPill } from "../components/ui";
 
@@ -51,7 +51,7 @@ function ReviewForm({ booking, existing, onSaved }: { booking: Row; existing?: R
 /** `extra`: shown under a sitter's own bookings, so it has a small heading and disappears when empty. */
 function BookingsInner({ extra }: { extra?: boolean }) {
   const { t, lang } = useI18n();
-  const { userId, markKindsRead } = useAuth();
+  const { userId, notifications, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => { markKindsRead(["booking_accepted", "booking_declined", "booking_completed"]); }, [markKindsRead]);
   const [reviews, setReviews] = useState<Map<string, Review>>(new Map());
@@ -60,22 +60,20 @@ function BookingsInner({ extra }: { extra?: boolean }) {
   const load = useCallback(async () => {
     if (!userId) return;
     const [b, r] = await Promise.all([
-      supabase.from("bookings").select("*, sitter:sitters(id, display_name, whatsapp, photo_path)").eq("client_id", userId).order("created_at", { ascending: false }),
+      supabase.from("bookings").select(`${BOOKING_COLUMNS}, sitter:sitters(id, display_name, photo_path)`).eq("client_id", userId).order("created_at", { ascending: false }),
       supabase.from("reviews").select("*").eq("client_id", userId),
     ]);
     if (b.error) setError(errorMessage(b.error));
-    setRows((b.data as Row[]) ?? []);
+    const list = (b.data as unknown as Row[]) ?? [];
+    // sitters' WhatsApp numbers: the database only gives them for accepted bookings
+    const contacts = await sitterContacts([...new Set(list.filter((x) => x.status === "accepted").map((x) => x.sitter_id))]);
+    setRows(list.map((x) => (x.sitter ? { ...x, sitter: { ...x.sitter, whatsapp: contacts.get(x.sitter_id) } } : x)));
     setReviews(new Map(((r.data as Review[]) ?? []).map((x) => [x.booking_id, x])));
   }, [userId]);
 
-  useEffect(() => {
-    load();
-    if (!userId) return;
-    const ch = supabase.channel(channelName(`my-bookings-${userId}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `client_id=eq.${userId}` }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [userId, load]);
+  // every change to a booking sends the other side a notification, so a new one means: reload
+  const latest = notifications[0]?.id;
+  useEffect(() => { load(); }, [load, latest]);
 
   async function cancel(id: string) {
     const { error: e } = await supabase.rpc("set_booking_status", { p_booking: id, p_status: "cancelled" });
@@ -109,7 +107,7 @@ function BookingsInner({ extra }: { extra?: boolean }) {
               <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
             </dl>
             <div className="actions">
-              {b.sitter?.whatsapp && ["pending", "accepted"].includes(b.status) && (
+              {b.sitter?.whatsapp && b.status === "accepted" && (
                 <a className="btn btn-ghost btn-sm" href={`https://wa.me/${b.sitter.whatsapp}`} target="_blank" rel="noopener">{t("trips.wa")}</a>
               )}
               {["pending", "accepted"].includes(b.status) && (

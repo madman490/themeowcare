@@ -3,7 +3,7 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { channelName, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
+import { BOOKING_COLUMNS, bookingPhones, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
 import type { Announcement, Booking, BookingStatus, Sitter, Skill, SpokenLanguage } from "../lib/types";
 import { Avatar, Empty, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
@@ -14,24 +14,23 @@ type Msg = { ok: boolean; text: string } | null;
 // ------------------------------------------------------------------ bookings inbox
 export function Inbox() {
   const { t, lang } = useI18n();
-  const { userId, markKindsRead } = useAuth();
+  const { userId, notifications, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => { markKindsRead(["booking_new", "booking_cancelled", "job_hired"]); }, [markKindsRead]);
 
   const load = useCallback(async () => {
-    const { data, error: e } = await supabase.from("bookings").select("*").eq("sitter_id", userId!).order("created_at", { ascending: false });
+    const { data, error: e } = await supabase.from("bookings").select(BOOKING_COLUMNS).eq("sitter_id", userId!).order("created_at", { ascending: false });
     if (e) setError(errorMessage(e));
-    setRows((data as Booking[]) ?? []);
+    const list = (data as unknown as Booking[]) ?? [];
+    // clients' phone numbers: the database only gives them once the sitter has accepted
+    const phones = await bookingPhones(list.filter((b) => b.status === "accepted").map((b) => b.id));
+    setRows(list.map((b) => ({ ...b, client_phone: phones.get(b.id) })));
   }, [userId]);
 
-  useEffect(() => {
-    load();
-    const ch = supabase.channel(channelName(`inbox-${userId}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `sitter_id=eq.${userId}` }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [userId, load]);
+  // every new or cancelled booking sends the sitter a notification, so a new one means: reload
+  const latest = notifications[0]?.id;
+  useEffect(() => { load(); }, [load, latest]);
 
   async function setStatus(id: string, status: BookingStatus) {
     const { error: e } = await supabase.rpc("set_booking_status", { p_booking: id, p_status: status });
@@ -55,7 +54,7 @@ export function Inbox() {
             <dt>{t("book.cats")}</dt><dd>{b.cats}</dd>
             {b.service !== "night" && <><dt>{t("book.visits")}</dt><dd>{b.visits_per_day}</dd></>}
             {b.medication && <><dt>{t("req.meds")}</dt><dd>{t("yes")}</dd></>}
-            <dt>{t("req.phone")}</dt><dd>+{b.client_phone}</dd>
+            <dt>{t("req.phone")}</dt><dd>{b.client_phone ? `+${b.client_phone}` : <span className="muted">{t("req.phoneAfter")}</span>}</dd>
             <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
             {b.notes && <><dt>{t("req.notes")}</dt><dd>{b.notes}</dd></>}
             <dt>{t("req.received")}</dt><dd>{fmtStamp(b.created_at, lang)}</dd>
@@ -68,7 +67,7 @@ export function Inbox() {
             {b.status === "accepted" && (
               <button className="btn btn-ghost btn-sm" type="button" onClick={() => setStatus(b.id, "completed")}>{t("act.done")}</button>
             )}
-            {["pending", "accepted"].includes(b.status) && (
+            {b.status === "accepted" && b.client_phone && (
               <a className="wa-link" href={`https://wa.me/${b.client_phone}`} target="_blank" rel="noopener">{t("act.waClient")}</a>
             )}
           </div>

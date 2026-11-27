@@ -21,7 +21,8 @@ export interface Sitter {
   bio: string;
   city: string;
   areas: string;
-  whatsapp: string;
+  /** only present where the viewer may see it (own profile, admin, accepted booking) */
+  whatsapp?: string;
   years_experience: number;
   max_cats: number;
   languages: SpokenLanguage[];
@@ -58,7 +59,8 @@ export interface Booking {
   visits_per_day: number;
   medication: boolean;
   client_name: string;
-  client_phone: string;
+  /** only present where the viewer may see it (own booking, admin, accepted booking) */
+  client_phone?: string;
   notes: string;
   estimated_total: number;
   status: BookingStatus;

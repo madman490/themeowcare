@@ -24,7 +24,7 @@ const privacy: Record<Lang, Doc> = {
       { h: "2. Cilat të dhëna mbledhim", body: [
         [
           "Llogaria: emri, email-i, fjalëkalimi (ruhet i koduar; ne nuk e shohim), gjuha, preferenca për email-e dhe, nëse e jepni, numri i telefonit.",
-          "Profili i kujdestarit (publik): emri që shfaqet, fotoja, qyteti dhe lagjet, përshkrimi, përvoja, gjuhët, aftësitë, çmimet, ditët e punës, numri i WhatsApp dhe statusi i verifikimit.",
+          "Profili i kujdestarit (publik): emri që shfaqet, fotoja, qyteti dhe lagjet, përshkrimi, përvoja, gjuhët, aftësitë, çmimet, ditët e punës dhe statusi i verifikimit. Numri i WhatsApp nuk është publik.",
           "Rezervimet: shërbimi, datat, numri i maceve, nëse macja merr ilaçe, shënimet për macen, emri dhe telefoni juaj, kostoja e përafërt dhe statusi.",
           "Vlerësimet: yjet, teksti dhe emri juaj i parë.",
           "Njoftimet: njoftimet brenda faqes dhe nëse u dërgua email.",
@@ -42,8 +42,9 @@ const privacy: Record<Lang, Doc> = {
       ] },
       { h: "4. Kush i sheh të dhënat tuaja", body: [
         [
-          "Publiku: profili i kujdestarit (përfshirë numrin e WhatsApp) dhe vlerësimet me emrin e parë të autorit.",
-          "Kujdestari që zgjidhni: të dhënat e rezervimit, përfshirë emrin dhe telefonin tuaj. Kujdestarët e tjerë nuk i shohin.",
+          "Publiku: profili i kujdestarit (pa numrin e WhatsApp) dhe vlerësimet me emrin e parë të autorit.",
+          "Kur një rezervim pranohet: klienti sheh numrin e WhatsApp të kujdestarit dhe kujdestari sheh telefonin e klientit. Para kësaj, asnjëra palë nuk i sheh.",
+          "Kujdestari që zgjidhni: të dhënat e rezervimit dhe emri juaj; telefonin tuaj vetëm pasi ta pranojë rezervimin. Kujdestarët e tjerë nuk i shohin.",
           "Ekipi ynë i administrimit, vetëm sa duhet për të drejtuar platformën.",
           "Ofruesit tanë të shërbimit, që përpunojnë të dhënat në emrin tonë: Supabase (baza e të dhënave, hyrja dhe fotot; serverë në Irlandë, BE), Vercel (publikimi i faqes), Zoho ZeptoMail (dërgimi i email-eve) dhe Google Fonts (shkronjat e faqes; shfletuesi juaj lidhet me Google).",
           "WhatsApp: vetëm kur klikoni një lidhje WhatsApp; atëherë zbatohen kushtet e Meta-s.",
@@ -89,7 +90,7 @@ const privacy: Record<Lang, Doc> = {
       { h: "2. What data we collect", body: [
         [
           "Account: name, email, password (stored encrypted; we never see it), language, email preference and, if you give it, your phone number.",
-          "Sitter profile (public): display name, photo, city and neighbourhoods, description, experience, languages, skills, prices, working days, WhatsApp number and verification status.",
+          "Sitter profile (public): display name, photo, city and neighbourhoods, description, experience, languages, skills, prices, working days and verification status. The WhatsApp number is not public.",
           "Bookings: service, dates, number of cats, whether the cat takes medication, notes about your cat, your name and phone, estimated cost and status.",
           "Reviews: stars, text and your first name.",
           "Notifications: in-app notifications and whether an email was sent.",
@@ -107,8 +108,9 @@ const privacy: Record<Lang, Doc> = {
       ] },
       { h: "4. Who sees your data", body: [
         [
-          "The public: sitter profiles (including the WhatsApp number) and reviews with the author's first name.",
-          "The sitter you choose: your booking details, including your name and phone. Other sitters cannot see them.",
+          "The public: sitter profiles (without the WhatsApp number) and reviews with the author's first name.",
+          "When a booking is accepted: the client sees the sitter's WhatsApp number and the sitter sees the client's phone. Before that, neither side sees them.",
+          "The sitter you choose: your booking details and your name; your phone only once they accept the booking. Other sitters cannot see them.",
           "Our admin team, only as needed to run the platform.",
           "Our service providers, who process data on our behalf: Supabase (database, login and photos; servers in Ireland, EU), Vercel (website hosting), Zoho ZeptoMail (email delivery) and Google Fonts (the site's fonts; your browser connects to Google).",
           "WhatsApp: only when you click a WhatsApp link; Meta's terms then apply.",

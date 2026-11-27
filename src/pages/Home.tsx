@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CITIES, lowestPrice, priceOf, SERVICES } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { supabase } from "../lib/supabase";
+import { SITTER_COLUMNS, supabase } from "../lib/supabase";
 import type { Rating, Service, Sitter } from "../lib/types";
 import { Empty, SitterCard } from "../components/ui";
 
@@ -36,11 +36,11 @@ export default function Home() {
   useEffect(() => {
     (async () => {
       const [s, r] = await Promise.all([
-        supabase.from("sitters").select("*").eq("is_listed", true),
+        supabase.from("sitters").select(SITTER_COLUMNS).eq("is_listed", true),
         supabase.from("sitter_ratings").select("*"),
       ]);
       if (s.error) { setError(true); setSitters([]); return; }
-      setSitters(s.data as Sitter[]);
+      setSitters(s.data as unknown as Sitter[]);
       setRatings(new Map(((r.data as Rating[]) ?? []).map((x) => [x.sitter_id, x])));
     })();
   }, []);

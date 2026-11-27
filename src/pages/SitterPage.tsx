@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { estimate, fmtDay, fmtStamp, lek, normalizePhone, priceOf, SERVICES, todayISO, unavailableDates, WEEK } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, supabase } from "../lib/supabase";
+import { errorMessage, SITTER_COLUMNS, supabase } from "../lib/supabase";
 import type { Rating, Review, Service, Sitter } from "../lib/types";
 import { Avatar, Stars, Status, Verified } from "../components/ui";
 
@@ -131,12 +131,12 @@ export default function SitterPage() {
     if (!id) return;
     (async () => {
       const [s, b, r, rv] = await Promise.all([
-        supabase.from("sitters").select("*").eq("id", id).maybeSingle(),
+        supabase.from("sitters").select(SITTER_COLUMNS).eq("id", id).maybeSingle(),
         supabase.from("sitter_blocked_dates").select("day").eq("sitter_id", id).gte("day", todayISO()),
         supabase.from("sitter_ratings").select("*").eq("sitter_id", id).maybeSingle(),
         supabase.from("reviews").select("*").eq("sitter_id", id).order("created_at", { ascending: false }).limit(50),
       ]);
-      setSitter((s.data as Sitter) ?? null);
+      setSitter((s.data as unknown as Sitter) ?? null);
       setBlocked(new Set(((b.data as { day: string }[]) ?? []).map((x) => x.day)));
       setRating((r.data as Rating) ?? undefined);
       setReviews((rv.data as Review[]) ?? []);
@@ -203,11 +203,8 @@ export default function SitterPage() {
           <ul>{(["health.1", "health.2", "health.3"] as const).map((k) => <li key={k}>{t(k)}</li>)}</ul>
         </div>
         <BookingForm sitter={sitter} blocked={blocked} />
-        {sitter.whatsapp && (
-          <p className="wa-row" style={{ margin: 0 }}>
-            <a className="wa-link" href={`https://wa.me/${sitter.whatsapp}`} target="_blank" rel="noopener">{t("book.wa")}</a>
-          </p>
-        )}
+        {/* contact details are shared only once the sitter accepts a booking */}
+        <p className="wa-row" style={{ margin: 0 }}>{t("book.contactAfter")}</p>
       </div>
 
       <div className="card-block">

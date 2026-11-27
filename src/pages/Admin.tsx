@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { fmtDay, fmtStamp, lek } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, supabase } from "../lib/supabase";
+import { BOOKING_COLUMNS, errorMessage, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
 import type { Announcement, Booking, Sitter } from "../lib/types";
 import { ConfirmButton, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
@@ -24,15 +24,18 @@ function AdminInner() {
 
   const load = useCallback(async () => {
     const [s, a, b] = await Promise.all([
-      supabase.from("sitters").select("*").order("display_name"),
+      supabase.from("sitters").select(SITTER_COLUMNS).order("display_name"),
       supabase.from("announcements").select("*").order("created_at", { ascending: false }),
-      supabase.from("bookings").select("*, sitter:sitters(display_name)", { count: "exact" }).order("created_at", { ascending: false }).limit(30),
+      supabase.from("bookings").select(`${BOOKING_COLUMNS}, sitter:sitters(display_name)`, { count: "exact" }).order("created_at", { ascending: false }).limit(30),
     ]);
     const err = s.error || a.error || b.error;
     if (err) setError(errorMessage(err));
-    setSitters((s.data as Sitter[]) ?? []);
+    const list = (s.data as unknown as Sitter[]) ?? [];
+    // admins may see every sitter's WhatsApp number, through the same function the app uses elsewhere
+    const contacts = await sitterContacts(list.map((x) => x.id));
+    setSitters(list.map((x) => ({ ...x, whatsapp: contacts.get(x.id) })));
     setAnns((a.data as Announcement[]) ?? []);
-    setBookings((b.data as BookingRow[]) ?? []);
+    setBookings((b.data as unknown as BookingRow[]) ?? []);
     setBookingCount(b.count ?? 0);
   }, []);
 
@@ -85,7 +88,7 @@ function AdminInner() {
           <div className="row" key={s.id}>
             <div>
               <strong>{s.display_name} </strong>{s.verified && <Verified />}{!s.is_listed && <span className="chip off" style={{ marginLeft: 6 }}>{t("adm.hidden")}</span>}
-              <div className="muted">{s.city} · +{s.whatsapp}</div>
+              <div className="muted">{s.city}{s.whatsapp ? ` · +${s.whatsapp}` : ""}</div>
             </div>
             <div className="actions">
               <button className={"btn btn-sm" + (s.verified ? " btn-ghost" : "")} type="button" onClick={() => setVerified(s.id, !s.verified)}>

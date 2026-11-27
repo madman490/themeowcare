@@ -13,6 +13,31 @@ export const supabase = createClient(url, key, {
 
 export const PHOTO_BUCKET = "sitter-photos";
 
+// Contact numbers (sitters.whatsapp, bookings.client_phone) can't be selected directly: the database hands them
+// out only after a booking is accepted (see supabase/migrations/20261128020000_private_contacts.sql).
+// So queries list their columns instead of "*".
+export const SITTER_COLUMNS =
+  "id, display_name, tagline, bio, city, areas, years_experience, max_cats, languages, skills, has_own_cats, " +
+  "works_holidays, is_listed, price_short, price_long, price_night, price_meds, extra_cat_price, weekdays, " +
+  "verified, photo_path, created_at, updated_at";
+export const BOOKING_COLUMNS =
+  "id, client_id, sitter_id, service, start_date, end_date, cats, visits_per_day, medication, client_name, " +
+  "notes, estimated_total, status, request_id, created_at, updated_at";
+
+/** WhatsApp numbers of these sitters that the viewer may see (themselves, admin, or an accepted booking). */
+export async function sitterContacts(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data } = await supabase.rpc("sitter_contacts", { p_sitters: ids });
+  return new Map(((data as { sitter_id: string; whatsapp: string }[]) ?? []).map((r) => [r.sitter_id, r.whatsapp]));
+}
+
+/** Client phone numbers of these bookings that the viewer may see (the client, admin, or the sitter once accepted). */
+export async function bookingPhones(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data } = await supabase.rpc("booking_phones", { p_bookings: ids });
+  return new Map(((data as { booking_id: string; phone: string }[]) ?? []).map((r) => [r.booking_id, r.phone]));
+}
+
 /**
  * A fresh name for each live-updates channel. supabase.channel() hands back an existing channel with the
  * same name, and removing one finishes in the background, so reusing a name right after removing it
