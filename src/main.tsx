@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./styles.css";
 import { AuthProvider } from "./lib/auth";
 import { LangProvider, useI18n } from "./lib/i18n";
@@ -8,10 +8,12 @@ import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import SitterPage from "./pages/SitterPage";
 import Login, { ResetPassword } from "./pages/Login";
-import Bookings from "./pages/Bookings";
 import Dashboard from "./pages/Dashboard";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
+import Jobs from "./pages/Jobs";
+import { NewRequest } from "./pages/Requests";
+import MyDashboard from "./pages/MyDashboard";
 import { Privacy, Terms } from "./pages/Legal";
 
 function NotFound() {
@@ -30,8 +32,13 @@ createRoot(document.getElementById("root")!).render(
               <Route path="sitter/:id" element={<SitterPage />} />
               <Route path="login" element={<Login />} />
               <Route path="reset-password" element={<ResetPassword />} />
-              <Route path="bookings" element={<Bookings />} />
+              <Route path="my" element={<MyDashboard />} />
+              {/* older links (emails, notifications) still land on the right section */}
+              <Route path="bookings" element={<Navigate to="/my?tab=bookings" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
+              <Route path="jobs" element={<Jobs />} />
+              <Route path="requests" element={<Navigate to="/my?tab=requests" replace />} />
+              <Route path="requests/new" element={<NewRequest />} />
               <Route path="account" element={<Account />} />
               <Route path="admin" element={<Admin />} />
               <Route path="privacy" element={<Privacy />} />

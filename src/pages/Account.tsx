@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { normalizePhone } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, supabase } from "../lib/supabase";
+import { errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
 import type { Lang } from "../lib/types";
 import { Status } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
@@ -55,6 +55,50 @@ function AccountInner() {
           <Link className="btn btn-ghost" to="/reset-password">{t("acc.changePassword")}</Link>
           <Status msg={msg} />
         </div>
+      </div>
+      <DeleteAccount />
+    </div>
+  );
+}
+
+function DeleteAccount() {
+  const { t } = useI18n();
+  const { email, userId, mySitter } = useAuth();
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const matches = !!email && typed.trim().toLowerCase() === email.toLowerCase();
+
+  async function remove() {
+    setBusy(true);
+    setMsg(null);
+    // photo files are not linked to the database rows, so remove them first
+    if (mySitter && userId) {
+      const { data: files } = await supabase.storage.from(PHOTO_BUCKET).list(userId);
+      if (files?.length) await supabase.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${userId}/${f.name}`));
+    }
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) {
+      setBusy(false);
+      return setMsg({ ok: false, text: errorMessage(error) });
+    }
+    await supabase.auth.signOut({ scope: "local" });
+    navigate("/", { replace: true });
+  }
+
+  return (
+    <div className="danger-zone">
+      <h2>{t("del.title")}</h2>
+      <p>{mySitter ? t("del.leadSitter") : t("del.lead")}</p>
+      <label className="field"><span>{t("del.type", { email: email ?? "" })}</span>
+        <input autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
+      </label>
+      <div className="actions">
+        <button className="btn btn-danger" type="button" disabled={!matches || busy} onClick={remove}>
+          {busy ? t("saving") : t("del.button")}
+        </button>
+        <Status msg={msg} />
       </div>
     </div>
   );

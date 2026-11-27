@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { avatarColor, fmtDay, lek, lowestPrice, priceOf } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { photoUrl } from "../lib/supabase";
-import type { AppNotification, BookingStatus, Lang, Rating, Service, Sitter } from "../lib/types";
+import type { AppNotification, ApplicationStatus, BookingStatus, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
 
 export function Avatar({ sitter, large }: { sitter: Pick<Sitter, "id" | "display_name" | "photo_path">; large?: boolean }) {
   const url = photoUrl(sitter.photo_path);
@@ -120,9 +120,42 @@ export function notificationText(n: AppNotification, t: ReturnType<typeof useI18
   });
 }
 
+export function JobPill({ status }: { status: JobStatus }) {
+  const { t } = useI18n();
+  const cls = status === "open" ? "new" : status === "filled" ? "accepted" : "cancelled";
+  return <span className={`status-pill st-${cls}`}>{t(`jst.${status}`)}</span>;
+}
+
+/** `forClient`: the client's view of someone else's application, so "Chosen" instead of "You were chosen". */
+export function ApplicationPill({ status, forClient }: { status: ApplicationStatus; forClient?: boolean }) {
+  const { t } = useI18n();
+  const cls = status === "pending" ? "new" : status;
+  return <span className={`status-pill st-${cls}`}>{t(forClient && status === "accepted" ? "ast.chosen" : `ast.${status}`)}</span>;
+}
+
+/** The facts of a job request as a definition list (service, dates, cats, ...). */
+export function JobFacts({ job, children }: { job: JobRequest; children?: ReactNode }) {
+  const { t, lang } = useI18n();
+  return (
+    <dl>
+      <dt>{t("book.service")}</dt><dd>{t(`svc.${job.service}`)}</dd>
+      <dt>{t("trips.dates")}</dt><dd>{fmtDay(job.start_date, lang)} → {fmtDay(job.end_date, lang)}</dd>
+      <dt>{t("f.city")}</dt><dd>{job.city}{job.area ? ` · ${job.area}` : ""}</dd>
+      <dt>{t("book.cats")}</dt><dd>{job.cats}</dd>
+      {job.service !== "night" && <><dt>{t("book.visits")}</dt><dd>{job.visits_per_day}</dd></>}
+      {job.medication && <><dt>{t("req.meds")}</dt><dd>{t("yes")}</dd></>}
+      {job.budget != null && <><dt>{t("reqs.budget")}</dt><dd>{lek(job.budget)}</dd></>}
+      {job.notes && <><dt>{t("req.notes")}</dt><dd>{job.notes}</dd></>}
+      {children}
+    </dl>
+  );
+}
+
 export function notificationLink(n: AppNotification): string {
-  if (n.kind === "booking_new" || n.kind === "booking_cancelled") return "/dashboard?tab=bookings";
+  if (n.kind === "job_application") return "/my?tab=requests";
+  if (n.kind === "job_declined") return "/jobs";
+  if (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired") return "/dashboard?tab=bookings";
   if (n.kind === "announcement") return "/dashboard?tab=news";
   if (n.kind === "sitter_verified") return "/dashboard?tab=profile";
-  return "/bookings";
+  return "/my?tab=bookings";
 }

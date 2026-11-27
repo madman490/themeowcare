@@ -97,6 +97,38 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         cta: sq ? "Hap rezervimet" : "Open bookings",
         link: `${SITE_URL}/dashboard?tab=bookings`,
       };
+    case "job_application":
+      return {
+        subject: sq ? `${d.sitter_name} aplikoi për kërkesën tuaj` : `${d.sitter_name} applied to your request`,
+        lines: [
+          sq ? `${d.sitter_name} dëshiron të kujdeset për macen tuaj.` : `${d.sitter_name} would like to look after your cat.`,
+          `${svc} · ${dates} · ${Number(d.price).toLocaleString("en-US")} L`,
+          sq ? "Shikoni profilin dhe zgjidhni kujdestarin që ju pëlqen." : "Look at their profile and choose the sitter you like.",
+        ],
+        cta: sq ? "Shiko aplikimet" : "See applications",
+        link: `${SITE_URL}/requests`,
+      };
+    case "job_hired":
+      return {
+        subject: sq ? `${d.client_name} ju zgjodhi!` : `${d.client_name} chose you!`,
+        lines: [
+          sq ? `Lajm i mirë! ${d.client_name} zgjodhi aplikimin tuaj.` : `Good news! ${d.client_name} chose your application.`,
+          `${svc} · ${dates} · ${d.cats} ${sq ? "mace" : "cat(s)"} · ${total}`,
+          sq ? "Telefoni i klientit është te rezervimet tuaja. Lini takimin e njohjes." : "The client's phone number is in your bookings. Arrange the meet & greet.",
+        ],
+        cta: sq ? "Hap rezervimet" : "Open bookings",
+        link: `${SITE_URL}/dashboard?tab=bookings`,
+      };
+    case "job_declined":
+      return {
+        subject: sq ? "Kërkesa nuk është më e hapur" : "The request is no longer open",
+        lines: [
+          sq ? `Kërkesa e ${d.client_name} për ${dates} u mbyll pa ju zgjedhur këtë herë.` : `${d.client_name}'s request for ${dates} has closed without choosing you this time.`,
+          sq ? "Ka kërkesa të tjera të hapura që ju presin." : "There are other open requests waiting for you.",
+        ],
+        cta: sq ? "Gjej punë" : "Find jobs",
+        link: `${SITE_URL}/jobs`,
+      };
     case "sitter_verified":
       return {
         subject: sq ? "Profili juaj u verifikua!" : "Your profile is verified!",

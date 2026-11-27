@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../lib/auth";
+import { CITIES, fmtStamp, lek, SERVICES, todayISO } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { channelName, errorMessage, supabase } from "../lib/supabase";
+import type { JobApplication, JobRequest, Service } from "../lib/types";
+import { ApplicationPill, ConfirmButton, Empty, JobFacts, JobPill, Status } from "../components/ui";
+import RequireLogin from "../components/RequireLogin";
+
+type Msg = { ok: boolean; text: string } | null;
+
+function ApplyForm({ job, onSent }: { job: JobRequest; onSent: () => void }) {
+  const { t } = useI18n();
+  const { userId } = useAuth();
+  const [price, setPrice] = useState(job.budget != null ? String(job.budget) : "");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+
+  async function send() {
+    const p = Math.round(Number(price));
+    if (!p || p < 100) return setMsg({ ok: false, text: t("jobs.needPrice") });
+    setBusy(true);
+    setMsg(null);
+    const { error } = await supabase.from("job_applications").insert({ request_id: job.id, sitter_id: userId, price: p, message: message.trim() });
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: errorMessage(error) });
+    setMsg({ ok: true, text: t("jobs.sent") });
+    onSent();
+  }
+
+  return (
+    <div className="book">
+      <label className="field"><span>{t("jobs.yourPrice")}</span>
+        <input type="number" min={100} step={100} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+      </label>
+      <label className="field full"><span>{t("jobs.message")}</span>
+        <textarea rows={3} maxLength={1000} placeholder={t("jobs.messagePh")} value={message} onChange={(e) => setMessage(e.target.value)} />
+      </label>
+      <div className="full actions">
+        <button className="btn btn-sm" type="button" disabled={busy} onClick={send}>{busy ? t("saving") : t("jobs.send")}</button>
+        <Status msg={msg} />
+      </div>
+    </div>
+  );
+}
+
+function JobCard({ job, mine, canApply, onChange }: {
+  job: JobRequest; mine?: JobApplication; canApply: boolean; onChange: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+
+  async function withdraw() {
+    const { error: e } = await supabase.from("job_applications").delete().eq("id", mine!.id);
+    if (e) setError(errorMessage(e));
+    onChange();
+  }
+
+  return (
+    <div className="req">
+      <div className="req-head">
+        <div>
+          <strong className="sitter-name">{t(`svc.${job.service}`)} · {job.city}</strong>
+          <div className="muted" style={{ fontSize: ".85rem" }}>{t("jobs.client")}: {job.client_first_name || "—"} · {t("reqs.posted")} {fmtStamp(job.created_at, lang)}</div>
+        </div>
+        {mine ? <ApplicationPill status={mine.status} /> : <JobPill status={job.status} />}
+      </div>
+      <JobFacts job={job} />
+      {error && <div className="warn">{error}</div>}
+      {mine ? (
+        <div className="actions">
+          <span className="muted">{t("jobs.applied", { price: lek(mine.price) })}</span>
+          {mine.status === "pending" && (
+            <ConfirmButton label={t("jobs.withdraw")} confirmLabel={t("jobs.withdrawConfirm")} className="btn btn-ghost btn-sm" onConfirm={withdraw} />
+          )}
+          {mine.status === "accepted" && <Link className="btn btn-sm" to="/dashboard?tab=bookings">{t("reqs.viewBooking")}</Link>}
+        </div>
+      ) : canApply && job.status === "open" ? (
+        open ? <ApplyForm job={job} onSent={onChange} /> : (
+          <div className="actions"><button className="btn btn-sm" type="button" onClick={() => setOpen(true)}>{t("jobs.apply")}</button></div>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function JobsInner() {
+  const { t } = useI18n();
+  const { userId, mySitter, markKindsRead } = useAuth();
+  const [jobs, setJobs] = useState<JobRequest[] | null>(null);
+  const [applied, setApplied] = useState<(JobApplication & { request: JobRequest | null })[]>([]);
+  // starts on the sitter's own city (once their profile has loaded) until they pick another
+  const [picked, setCity] = useState<string | null>(null);
+  const city = picked ?? mySitter?.city ?? "";
+  const [service, setService] = useState<Service | "">("");
+  const [error, setError] = useState("");
+  useEffect(() => { if (mySitter) markKindsRead(["job_declined"]); }, [mySitter, markKindsRead]);
+
+  const load = useCallback(async () => {
+    if (!userId || !mySitter) return;
+    const [j, a] = await Promise.all([
+      supabase.from("job_requests").select("*").eq("status", "open").gte("start_date", todayISO()).neq("client_id", userId).order("start_date"),
+      supabase.from("job_applications").select("*, request:job_requests(*)").eq("sitter_id", userId).order("created_at", { ascending: false }),
+    ]);
+    if (j.error || a.error) setError(errorMessage((j.error ?? a.error)!));
+    setJobs((j.data as JobRequest[]) ?? []);
+    setApplied((a.data as (JobApplication & { request: JobRequest | null })[]) ?? []);
+  }, [userId, mySitter]);
+
+  useEffect(() => {
+    load();
+    if (!userId || !mySitter) return;
+    const ch = supabase.channel(channelName(`jobs-${userId}`))
+      .on("postgres_changes", { event: "*", schema: "public", table: "job_requests" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "job_applications", filter: `sitter_id=eq.${userId}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [userId, mySitter, load]);
+
+  const mineByRequest = useMemo(() => new Map(applied.map((a) => [a.request_id, a])), [applied]);
+  const list = useMemo(
+    () => (jobs ?? []).filter((j) => !mineByRequest.has(j.id) && (!city || j.city === city) && (!service || j.service === service)),
+    [jobs, mineByRequest, city, service],
+  );
+
+  if (!mySitter) {
+    return (
+      <div className="wrap join">
+        <h1 className="page-title">{t("jobs.title")}</h1>
+        <div className="spacer" />
+        <Empty title={t("jobs.needSitter.t")} text={t("jobs.needSitter.p")} action={<Link className="btn" to="/dashboard">{t("nav.becomeSitter")}</Link>} />
+      </div>
+    );
+  }
+
+  const live = applied.filter((a) => a.request);
+  return (
+    <div className="wrap join">
+      <div className="req-head">
+        <h1 className="page-title">{t("jobs.title")}</h1>
+        <Link className="btn btn-ghost btn-sm" to="/dashboard">{t("nav.sitterProfile")}</Link>
+      </div>
+      <p className="muted">{t("jobs.lead")}</p>
+      {!mySitter.is_listed && <div className="notice">{t("jobs.hidden")} <Link to="/dashboard?tab=profile">{t("nav.sitterProfile")}</Link></div>}
+      {error && <div className="notice">{error}</div>}
+
+      {live.length > 0 && (
+        <div className="panel">
+          <h2>{t("jobs.mine")}</h2>
+          {live.map((a) => <JobCard key={a.id} job={a.request!} mine={a} canApply={false} onChange={load} />)}
+        </div>
+      )}
+
+      <div className="panel">
+        <h2>{t("jobs.open")}</h2>
+        <div className="filters" role="search">
+          <label className="field"><span>{t("f.city")}</span>
+            <select value={city} onChange={(e) => setCity(e.target.value)}>
+              <option value="">{t("all.cities")}</option>
+              {CITIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>{t("f.service")}</span>
+            <select value={service} onChange={(e) => setService(e.target.value as Service | "")}>
+              <option value="">{t("all.services")}</option>
+              {SERVICES.map((k) => <option key={k} value={k}>{t(`svc.${k}`)}</option>)}
+            </select>
+          </label>
+        </div>
+        {jobs == null && <p className="muted">{t("loading")}</p>}
+        {jobs != null && list.length === 0 && <Empty title={t("jobs.none.t")} text={t("jobs.none.p")} />}
+        {list.map((j) => <JobCard key={j.id} job={j} canApply={mySitter.is_listed} onChange={load} />)}
+      </div>
+    </div>
+  );
+}
+
+export default function Jobs() {
+  const { t } = useI18n();
+  return <RequireLogin message={t("jobs.signin")}><JobsInner /></RequireLogin>;
+}

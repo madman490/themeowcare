@@ -111,6 +111,7 @@ export default function Home() {
               </label>
             </div>
             <button className="btn" type="button" onClick={() => resultsRef.current?.scrollIntoView({ behavior: "smooth" })}>{t("search.cta")}</button>
+            <Link className="post-link" to="/requests/new">{t("post.cta")}</Link>
           </div>
         </div>
       </div>
@@ -131,6 +132,13 @@ export default function Home() {
               : <Empty title={t("empty.filter.t")} text={t("empty.filter.p")} action={<button className="btn btn-ghost" type="button" onClick={reset}>{t("empty.reset")}</button>} />
           )}
           {list.map((s) => <SitterCard key={s.id} sitter={s} rating={ratings.get(s.id)} service={service} />)}
+        </div>
+        <div className="post-band">
+          <div>
+            <h3>{t("post.bandT")}</h3>
+            <p className="muted">{t("post.bandP")}</p>
+          </div>
+          <Link className="btn" to="/requests/new">{t("post.btn")}</Link>
         </div>
       </div>
 

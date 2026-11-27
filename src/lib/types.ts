@@ -62,6 +62,40 @@ export interface Booking {
   notes: string;
   estimated_total: number;
   status: BookingStatus;
+  request_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type JobStatus = "open" | "filled" | "closed";
+export type ApplicationStatus = "pending" | "accepted" | "declined";
+
+export interface JobRequest {
+  id: string;
+  client_id: string;
+  client_first_name: string;
+  service: Service;
+  city: string;
+  area: string;
+  start_date: string;
+  end_date: string;
+  cats: number;
+  visits_per_day: number;
+  medication: boolean;
+  budget: number | null;
+  notes: string;
+  status: JobStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JobApplication {
+  id: string;
+  request_id: string;
+  sitter_id: string;
+  price: number;
+  message: string;
+  status: ApplicationStatus;
   created_at: string;
   updated_at: string;
 }
@@ -90,7 +124,10 @@ export type NotificationKind =
   | "booking_completed"
   | "booking_cancelled"
   | "announcement"
-  | "sitter_verified";
+  | "sitter_verified"
+  | "job_application"
+  | "job_hired"
+  | "job_declined";
 
 export interface AppNotification {
   id: string;

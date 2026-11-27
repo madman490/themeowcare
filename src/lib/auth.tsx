@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { channelName, supabase } from "./supabase";
 import type { AppNotification, Profile, Sitter } from "./types";
 
 interface AuthState {
@@ -10,6 +10,8 @@ interface AuthState {
   email: string | null;
   profile: Profile | null;
   mySitter: Sitter | null;
+  /** true once we know whether the signed-in person has a sitter profile */
+  sitterReady: boolean;
   notifications: AppNotification[];
   unread: number;
   refreshProfile: () => Promise<void>;
@@ -26,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mySitter, setMySitter] = useState<Sitter | null>(null);
+  const [sitterFor, setSitterFor] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const userId = session?.user.id ?? null;
 
@@ -48,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!userId) return setMySitter(null);
     const { data } = await supabase.from("sitters").select("*").eq("id", userId).maybeSingle();
     setMySitter((data as Sitter) ?? null);
+    setSitterFor(userId);
   }, [userId]);
 
   const loadNotifications = useCallback(async () => {
@@ -68,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     // live: new notifications arrive without a page reload
     const channel = supabase
-      .channel(`notifications-${userId}`)
+      .channel(channelName(`notifications-${userId}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () =>
         loadNotifications(),
       )
@@ -104,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: session?.user.email ?? null,
       profile,
       mySitter,
+      sitterReady: !!userId && sitterFor === userId,
       notifications,
       unread: notifications.filter((n) => !n.read_at).length,
       refreshProfile,
@@ -112,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       markKindsRead,
       signOut,
     }),
-    [ready, session, userId, profile, mySitter, notifications, refreshProfile, refreshSitter, markAllRead, markKindsRead, signOut],
+    [ready, session, userId, profile, mySitter, sitterFor, notifications, refreshProfile, refreshSitter, markAllRead, markKindsRead, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

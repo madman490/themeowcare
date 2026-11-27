@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
+import { channelName, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
 import type { Announcement, Booking, BookingStatus, Sitter, Skill, SpokenLanguage } from "../lib/types";
 import { Avatar, Empty, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
@@ -17,7 +17,7 @@ function Inbox() {
   const { userId, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { markKindsRead(["booking_new", "booking_cancelled"]); }, [markKindsRead]);
+  useEffect(() => { markKindsRead(["booking_new", "booking_cancelled", "job_hired"]); }, [markKindsRead]);
 
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.from("bookings").select("*").eq("sitter_id", userId!).order("created_at", { ascending: false });
@@ -27,7 +27,7 @@ function Inbox() {
 
   useEffect(() => {
     load();
-    const ch = supabase.channel(`inbox-${userId}`)
+    const ch = supabase.channel(channelName(`inbox-${userId}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `sitter_id=eq.${userId}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -359,7 +359,7 @@ function DashboardInner() {
   const hasMySitter = !!mySitter;
   useEffect(() => { if (hasMySitter) markKindsRead(["sitter_verified"]); }, [hasMySitter, markKindsRead]);
   const tab = (["bookings", "avail", "profile", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "bookings") as Tab;
-  const newBookings = notifications.filter((n) => !n.read_at && (n.kind === "booking_new" || n.kind === "booking_cancelled")).length;
+  const newBookings = notifications.filter((n) => !n.read_at && (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired")).length;
   const newNews = notifications.filter((n) => !n.read_at && n.kind === "announcement").length;
 
   if (!mySitter) {

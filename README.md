@@ -1,7 +1,7 @@
 # The Meowcare
 
 Cats-only sitter marketplace for Albania, part of the [The Meowtel](https://themeowtel.al) family.
-Clients find and book sitters; sitters manage their profile, prices, availability and bookings; admins verify sitters and send updates.
+Clients find and book sitters, or post a job request that sitters apply to; sitters manage their profile, prices, availability and bookings and browse open jobs; admins verify sitters and send updates.
 
 **Stack:** React + TypeScript (Vite) on the front end, [Supabase](https://supabase.com) for accounts, database, photo storage and email notifications (delivered through [ZeptoMail](https://www.zoho.com/zeptomail/) from the `themeowtel.al` domain).
 
@@ -58,5 +58,8 @@ Row Level Security is on for every table (see the migration):
 - Prices and availability are checked again in the database when a booking is created, so the browser cannot fake them.
 - Booking status changes go through `set_booking_status`, which only allows: sitter accepts/declines/completes, client cancels.
 - Only admins can verify sitters or post updates; nobody can make themselves an admin.
+- Job requests are visible only to their client, signed-in sitters (while open) and sitters who applied; logged-out visitors never see them.
+  Sitters see the client's first name only. Choosing an application goes through `accept_job_application`, which creates an
+  accepted booking at the sitter's proposed price and declines the other applications; the client's phone is shared only then.
 - Reviews are allowed only for a completed booking, one per booking.
 - Sitters upload photos only into their own folder.

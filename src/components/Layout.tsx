@@ -50,9 +50,9 @@ function Bell() {
   );
 }
 
-function AccountMenu() {
+function AccountMenu({ sitterBadge }: { sitterBadge: number }) {
   const { t } = useI18n();
-  const { profile, email, signOut } = useAuth();
+  const { profile, email, mySitter, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(() => setOpen(false));
   const navigate = useNavigate();
@@ -61,10 +61,19 @@ function AccountMenu() {
     <div className="rel" ref={ref}>
       <button type="button" className="icon-btn" aria-label={t("nav.account")} aria-expanded={open} onClick={() => setOpen(!open)}>
         <strong>{initial}</strong>
+        {sitterBadge > 0 && <span className="badge">{sitterBadge > 9 ? "9+" : sitterBadge}</span>}
       </button>
       {open && (
         <div className="menu account-menu" role="menu">
           <div className="menu-head"><small className="muted" style={{ overflowWrap: "anywhere" }}>{email}</small></div>
+          <Link className="menu-item" to="/my?tab=requests" onClick={() => setOpen(false)}>{t("nav.requests")}</Link>
+          <Link className="menu-item" to="/my?tab=bookings" onClick={() => setOpen(false)}>{t("nav.bookings")}</Link>
+          {mySitter && (
+            <Link className="menu-item" to="/dashboard" onClick={() => setOpen(false)}>
+              {t("nav.sitterProfile")}
+              {sitterBadge > 0 && <span className="badge">{sitterBadge}</span>}
+            </Link>
+          )}
           <Link className="menu-item" to="/account" onClick={() => setOpen(false)}>{t("nav.account")}</Link>
           <button type="button" className="menu-item" onClick={async () => { setOpen(false); await signOut(); navigate("/"); }}>{t("nav.logout")}</button>
         </div>
@@ -75,12 +84,12 @@ function AccountMenu() {
 
 export default function Layout() {
   const { t, lang, setLang } = useI18n();
-  const { userId, profile, mySitter, notifications } = useAuth();
+  const { userId, profile, mySitter, sitterReady, notifications } = useAuth();
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-  const sitterBadge = notifications.filter((n) => !n.read_at && ["booking_new", "booking_cancelled", "announcement", "sitter_verified"].includes(n.kind)).length;
+  const sitterBadge = notifications.filter((n) => !n.read_at && ["booking_new", "booking_cancelled", "job_hired", "announcement", "sitter_verified"].includes(n.kind)).length;
 
   return (
     <>
@@ -89,11 +98,11 @@ export default function Layout() {
           <Link to="/" className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
           <nav className="tabs">
             <NavLink to="/" end>{t("nav.find")}</NavLink>
-            {userId && <NavLink to="/bookings">{t("nav.bookings")}</NavLink>}
-            <NavLink to="/dashboard">
-              {t("nav.sitters")}
-              {mySitter && sitterBadge > 0 && <span className="badge">{sitterBadge}</span>}
-            </NavLink>
+            {userId && <NavLink to="/my">{t("nav.dashboard")}</NavLink>}
+            {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
+            {userId && sitterReady && !mySitter
+              ? <NavLink to="/dashboard">{t("nav.becomeSitter")}</NavLink>
+              : <NavLink to="/jobs">{t("nav.sitters")}</NavLink>}
             {profile?.is_admin && <NavLink to="/admin">{t("nav.admin")}</NavLink>}
           </nav>
           <div className="top-actions">
@@ -101,7 +110,7 @@ export default function Layout() {
             {userId ? (
               <>
                 <Bell />
-                <AccountMenu />
+                <AccountMenu sitterBadge={mySitter ? sitterBadge : 0} />
               </>
             ) : (
               <>

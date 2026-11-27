@@ -3,10 +3,9 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { fmtDay, lek } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, supabase } from "../lib/supabase";
+import { channelName, errorMessage, supabase } from "../lib/supabase";
 import type { Booking, Review, Sitter } from "../lib/types";
 import { Avatar, ConfirmButton, Empty, Status, StatusPill } from "../components/ui";
-import RequireLogin from "../components/RequireLogin";
 
 type Row = Booking & { sitter: Pick<Sitter, "id" | "display_name" | "whatsapp" | "photo_path"> | null };
 
@@ -71,7 +70,7 @@ function BookingsInner() {
   useEffect(() => {
     load();
     if (!userId) return;
-    const ch = supabase.channel(`my-bookings-${userId}`)
+    const ch = supabase.channel(channelName(`my-bookings-${userId}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `client_id=eq.${userId}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -84,8 +83,7 @@ function BookingsInner() {
   }
 
   return (
-    <div className="wrap join">
-      <h1 className="page-title">{t("trips.title")}</h1>
+    <section id="bookings" className="dash-section">
       <p className="muted">{t("trips.lead")}</p>
       {error && <div className="notice">{error}</div>}
       <div className="panel">
@@ -120,10 +118,9 @@ function BookingsInner() {
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
-export default function Bookings() {
-  return <RequireLogin><BookingsInner /></RequireLogin>;
-}
+/** The client's bookings, shown as a section of the Dashboard page. */
+export default BookingsInner;

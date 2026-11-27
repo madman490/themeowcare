@@ -209,7 +209,7 @@ const terms: Record<Lang, Doc> = {
         "Platforma ofrohet \"siç është\". Për aq sa lejon ligji shqiptar, The Meowcare nuk mban përgjegjësi për veprimet e Klientëve ose Kujdestarëve, apo për dëme, humbje ose lëndime të kafshëve apo të pronës që lidhen me kujdesin, përveç kur shkaktohen nga pakujdesia jonë e rëndë. Kjo nuk kufizon të drejtat që keni si konsumator sipas ligjit.",
       ] },
       { h: "12. Pezullimi dhe mbyllja e llogarisë", body: [
-        `Mund ta mbyllni llogarinë në çdo kohë duke na shkruar në ${CONTACT_EMAIL}. Mund ta pezullojmë ose mbyllim një llogari që shkel këto kushte.`,
+        `Mund ta fshini llogarinë në çdo kohë te "Llogaria ime", ose duke na shkruar në ${CONTACT_EMAIL}. Mund ta pezullojmë ose mbyllim një llogari që shkel këto kushte.`,
       ] },
       { h: "13. Ndryshimet", body: [
         "Mund t'i përditësojmë këto kushte. Për ndryshime të rëndësishme ju njoftojmë në faqe ose me email.",
@@ -285,7 +285,7 @@ const terms: Record<Lang, Doc> = {
         "The platform is provided \"as is\". To the extent Albanian law allows, The Meowcare is not liable for the actions of Clients or Sitters, or for damage, loss or injury to animals or property connected with the care, except where caused by our gross negligence. This does not limit your rights as a consumer under the law.",
       ] },
       { h: "12. Suspension and closing your account", body: [
-        `You can close your account at any time by writing to ${CONTACT_EMAIL}. We may suspend or close an account that breaks these terms.`,
+        `You can delete your account at any time under "My account", or by writing to ${CONTACT_EMAIL}. We may suspend or close an account that breaks these terms.`,
       ] },
       { h: "13. Changes", body: [
         "We may update these terms. For important changes, we will tell you on the site or by email.",

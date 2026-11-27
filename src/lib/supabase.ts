@@ -13,6 +13,13 @@ export const supabase = createClient(url, key, {
 
 export const PHOTO_BUCKET = "sitter-photos";
 
+/**
+ * A fresh name for each live-updates channel. supabase.channel() hands back an existing channel with the
+ * same name, and removing one finishes in the background, so reusing a name right after removing it
+ * (a page re-rendering, React's double effects in development) fails with "cannot add callbacks after subscribe()".
+ */
+export const channelName = (base: string) => `${base}-${Math.random().toString(36).slice(2, 10)}`;
+
 export function photoUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   return supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
