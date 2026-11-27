@@ -129,6 +129,27 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         cta: sq ? "Gjej punë" : "Find jobs",
         link: `${SITE_URL}/jobs`,
       };
+    case "message_new":
+      // one email per conversation until the person reads it (the database only notifies once)
+      return {
+        subject: sq ? `Mesazh i ri nga ${d.sender_name}` : `New message from ${d.sender_name}`,
+        lines: [
+          sq ? `${d.sender_name} ju shkroi në The Meowcare.` : `${d.sender_name} wrote to you on The Meowcare.`,
+          sq ? "Hapni bisedën për ta lexuar dhe për t'u përgjigjur." : "Open the conversation to read it and reply.",
+        ],
+        cta: sq ? "Hap mesazhet" : "Open messages",
+        link: `${SITE_URL}/messages/${d.conversation_id}`,
+      };
+    case "chat_report":
+      return {
+        subject: sq ? "Një bisedë u raportua" : "A conversation was reported",
+        lines: [
+          sq ? "Një përdorues raportoi një bisedë:" : "A user reported a conversation:",
+          String(d.reason ?? ""),
+        ],
+        cta: sq ? "Hap bisedën" : "Open conversation",
+        link: `${SITE_URL}/messages/${d.conversation_id}`,
+      };
     case "sitter_verified":
       return {
         subject: sq ? "Profili juaj u verifikua!" : "Your profile is verified!",

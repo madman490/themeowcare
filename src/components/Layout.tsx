@@ -96,6 +96,8 @@ export default function Layout() {
   const sitterBadge = unread(["announcement", "sitter_verified"]);
   const dashBadge = unread(["booking_accepted", "booking_declined", "booking_completed", "job_application",
     ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired", "job_declined"] : [])]);
+  // one unread "message_new" notification per conversation with unread messages
+  const chatBadge = unread(["message_new"]);
 
   return (
     <>
@@ -115,6 +117,9 @@ export default function Layout() {
             <button className="lang" type="button" onClick={() => setLang(lang === "sq" ? "en" : "sq")}>{lang === "sq" ? "EN" : "SQ"}</button>
             {userId ? (
               <>
+                <Link className="icon-btn" to="/messages" aria-label={t("nav.messages")} title={t("nav.messages")}>
+                  💬{chatBadge > 0 && <span className="badge">{chatBadge > 9 ? "9+" : chatBadge}</span>}
+                </Link>
                 <Bell />
                 <AccountMenu sitterBadge={mySitter ? sitterBadge : 0} />
               </>

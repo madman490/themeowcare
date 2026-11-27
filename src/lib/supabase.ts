@@ -12,6 +12,9 @@ export const supabase = createClient(url, key, {
 });
 
 export const PHOTO_BUCKET = "sitter-photos";
+/** Private bucket for chat photos and videos; files live under "<conversation id>/". */
+export const CHAT_BUCKET = "chat-files";
+export const CHAT_MAX_BYTES = 50 * 1024 * 1024;
 
 // Contact numbers (sitters.whatsapp, bookings.client_phone) can't be selected directly: the database hands them
 // out only after a booking is accepted (see supabase/migrations/20261128020000_private_contacts.sql).

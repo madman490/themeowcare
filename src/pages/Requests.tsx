@@ -163,6 +163,7 @@ function Application({ app, open, rating, onChange }: { app: App; open: boolean;
       </div>
       {app.sitter?.verified && <div style={{ marginTop: 8 }}><Verified /></div>}
       <p><strong>{t("reqs.price")}: {lek(app.price)}</strong></p>
+      <p><Link className="btn btn-ghost btn-sm" to={`/messages?with=${app.sitter_id}`}>{t("chat.message")}</Link></p>
       {app.message && <p>{app.message}</p>}
       {open && app.status === "pending" && (
         <div style={{ marginTop: 12 }}>

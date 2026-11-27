@@ -73,6 +73,7 @@ function JobCard({ job, mine, canApply, onChange }: {
       {mine ? (
         <div className="actions">
           <span className="muted">{t("jobs.applied", { price: lek(mine.price) })}</span>
+          <Link className="btn btn-ghost btn-sm" to={`/messages?with=${job.client_id}`}>{t("chat.message")}</Link>
           {mine.status === "pending" && (
             <ConfirmButton label={t("jobs.withdraw")} confirmLabel={t("jobs.withdrawConfirm")} className="btn btn-ghost btn-sm" onConfirm={withdraw} />
           )}

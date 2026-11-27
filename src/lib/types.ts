@@ -129,7 +129,9 @@ export type NotificationKind =
   | "sitter_verified"
   | "job_application"
   | "job_hired"
-  | "job_declined";
+  | "job_declined"
+  | "message_new"
+  | "chat_report";
 
 export interface AppNotification {
   id: string;
@@ -138,5 +140,43 @@ export interface AppNotification {
   data: Record<string, unknown>;
   booking_id: string | null;
   read_at: string | null;
+  created_at: string;
+}
+
+/** One row of conversation_details(): a conversation with the names, photo and latest message. */
+export interface Conversation {
+  id: string;
+  client_id: string;
+  sitter_id: string;
+  client_name: string;
+  sitter_name: string;
+  sitter_photo: string | null;
+  blocked_by: string | null;
+  contact_allowed: boolean;
+  last_message_at: string | null;
+  last_body: string | null;
+  last_has_attachment: boolean | null;
+  last_sender: string | null;
+  unread: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  body: string;
+  attachment_path: string | null;
+  attachment_type: "image" | "video" | null;
+  contact_hidden: boolean;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface ChatReport {
+  id: string;
+  conversation_id: string;
+  reporter_id: string | null;
+  reason: string;
+  resolved_at: string | null;
   created_at: string;
 }

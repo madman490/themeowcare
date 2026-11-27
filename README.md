@@ -58,6 +58,11 @@ Row Level Security is on for every table (see the migration):
 - Prices and availability are checked again in the database when a booking is created, so the browser cannot fake them.
 - Booking status changes go through `set_booking_status`, which only allows: sitter accepts/declines/completes, client cancels.
 - Only admins can verify sitters or post updates; nobody can make themselves an admin.
+- Phone and WhatsApp numbers can't be read from the tables; `sitter_contacts` and `booking_phones` hand them out only
+  to the person, admins, or the other side of an accepted booking.
+- Chat: a conversation opens automatically with a booking request or a job application; only the two people and admins
+  can read it. Until a booking is accepted, numbers, messenger links and emails in messages are replaced with `[•••]`.
+  Photos and videos are in the private `chat-files` bucket. Either side can block or report a conversation.
 - Job requests are visible only to their client, signed-in sitters (while open) and sitters who applied; logged-out visitors never see them.
   Sitters see the client's first name only. Choosing an application goes through `accept_job_application`, which creates an
   accepted booking at the sitter's proposed price and declines the other applications; the client's phone is shared only then.

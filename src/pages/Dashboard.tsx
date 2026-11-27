@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
@@ -60,6 +60,7 @@ export function Inbox() {
             <dt>{t("req.received")}</dt><dd>{fmtStamp(b.created_at, lang)}</dd>
           </dl>
           <div className="actions">
+            <Link className="btn btn-ghost btn-sm" to={`/messages?with=${b.client_id}`}>{t("chat.message")}</Link>
             {b.status === "pending" && <>
               <button className="btn btn-sm" type="button" onClick={() => setStatus(b.id, "accepted")}>{t("act.accept")}</button>
               <button className="btn btn-ghost btn-sm" type="button" onClick={() => setStatus(b.id, "declined")}>{t("act.decline")}</button>

@@ -4,7 +4,7 @@ import { useAuth } from "../lib/auth";
 import { fmtDay, fmtStamp, lek } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, errorMessage, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
-import type { Announcement, Booking, Sitter } from "../lib/types";
+import type { Announcement, Booking, ChatReport, Sitter } from "../lib/types";
 import { ConfirmButton, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
@@ -17,6 +17,7 @@ function AdminInner() {
   const [anns, setAnns] = useState<Announcement[]>([]);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [bookingCount, setBookingCount] = useState(0);
+  const [reports, setReports] = useState<ChatReport[]>([]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -37,6 +38,8 @@ function AdminInner() {
     setAnns((a.data as Announcement[]) ?? []);
     setBookings((b.data as unknown as BookingRow[]) ?? []);
     setBookingCount(b.count ?? 0);
+    const rp = await supabase.from("chat_reports").select("*").is("resolved_at", null).order("created_at", { ascending: false });
+    setReports((rp.data as ChatReport[]) ?? []);
   }, []);
 
   useEffect(() => { if (profile?.is_admin) load(); }, [profile?.is_admin, load]);
@@ -59,6 +62,12 @@ function AdminInner() {
     load();
   }
 
+  async function resolve(id: string) {
+    const { error: e } = await supabase.from("chat_reports").update({ resolved_at: new Date().toISOString() }).eq("id", id);
+    if (e) setError(errorMessage(e));
+    load();
+  }
+
   const stat = (n: number, label: string) => <div className="stat"><strong>{n}</strong>{label}</div>;
 
   return (
@@ -72,6 +81,23 @@ function AdminInner() {
         {stat(bookingCount, t("adm.bookings"))}
         {stat(anns.length, t("adm.anns"))}
       </div>
+
+      <section className="panel">
+        <h2>{t("adm.reports")}</h2>
+        {reports.length === 0 && <p className="muted" style={{ margin: 0 }}>{t("adm.noReports")}</p>}
+        {reports.map((r) => (
+          <div className="row" key={r.id}>
+            <div>
+              <div style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{r.reason}</div>
+              <div className="muted">{fmtStamp(r.created_at, lang)}</div>
+            </div>
+            <div className="actions">
+              <Link className="btn btn-sm" to={`/messages/${r.conversation_id}`}>{t("adm.openChat")}</Link>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => resolve(r.id)}>{t("adm.resolve")}</button>
+            </div>
+          </div>
+        ))}
+      </section>
 
       <section className="panel">
         <h2>{t("adm.sendT")}</h2>

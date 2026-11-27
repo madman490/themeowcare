@@ -107,6 +107,7 @@ function BookingsInner({ extra }: { extra?: boolean }) {
               <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
             </dl>
             <div className="actions">
+              <Link className="btn btn-ghost btn-sm" to={`/messages?with=${b.sitter_id}`}>{t("chat.message")}</Link>
               {b.sitter?.whatsapp && b.status === "accepted" && (
                 <a className="btn btn-ghost btn-sm" href={`https://wa.me/${b.sitter.whatsapp}`} target="_blank" rel="noopener">{t("trips.wa")}</a>
               )}
