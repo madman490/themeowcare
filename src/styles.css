@@ -3,8 +3,11 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-size: 15px; }
 img { max-width: 100%; display: block; }
 /* Layout: sticky header, two views (find / join), sitter cards in a responsive grid, profile in a dialog.
-   Palette: The Meowtel's cream, terracotta and olive as the base, with marketplace energy from a honey yellow and a soft lavender. */
+   Palette: The Meowtel's cream, terracotta and olive as the base, with marketplace energy from a honey yellow and a soft lavender.
+   The site always uses this one light palette: there is deliberately no dark mode, and "only light" asks
+   browsers (e.g. Chrome's auto-dark, Samsung Internet) not to darken it on their own. */
 :root {
+  color-scheme: only light;
   --bg: #fffcf6; --bg-alt: #f7efe2; --card: #ffffff; --ink: #1f1a17; --muted: #6b625b; --line: #ece2d3;
   --accent: #c4633c; --accent-deep: #9e4827; --accent-soft: #fbe4d8; --on-accent: #ffffff;
   --honey: #f5a623; --honey-hover: #ffb43d; --honey-soft: #fff1d6; --honey-ink: #3a2803;
@@ -14,28 +17,6 @@ img { max-width: 100%; display: block; }
   --gold: #f5a623; --ok: #4a5a34; --wa: #1f9e55;
   --shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 8px 24px rgba(40, 30, 20, .08);
   --font-display: "Bricolage Grotesque", "Arial Rounded MT Bold", system-ui, sans-serif; --font-body: Figtree, system-ui, sans-serif; --radius: 24px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #15120f; --bg-alt: #1e1a16; --card: #241f1b; --ink: #f7f1e8; --muted: #b3a89e; --line: #3a322b;
-    --accent: #ec8a62; --accent-deep: #f4a786; --accent-soft: #46291d;
-    --honey: #f7b445; --honey-hover: #ffc35e; --honey-soft: #3d2e14; --honey-ink: #241801;
-    --olive: #b4c690; --olive-soft: #2a3121;
-    --band: #232b1b; --band-ink: #f7f1e8; --band-muted: #bdc8a8; --band-chip: rgba(255, 255, 255, .08);
-    --lav: #a5a8f7; --lav-soft: #2b2a48;
-    --gold: #f7b445; --ok: #b4c690; --wa: #2bb866;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35); color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #15120f; --bg-alt: #1e1a16; --card: #241f1b; --ink: #f7f1e8; --muted: #b3a89e; --line: #3a322b;
-  --accent: #ec8a62; --accent-deep: #f4a786; --accent-soft: #46291d;
-  --honey: #f7b445; --honey-hover: #ffc35e; --honey-soft: #3d2e14; --honey-ink: #241801;
-  --olive: #b4c690; --olive-soft: #2a3121;
-  --band: #232b1b; --band-ink: #f7f1e8; --band-muted: #bdc8a8; --band-chip: rgba(255, 255, 255, .08);
-  --lav: #a5a8f7; --lav-soft: #2b2a48;
-  --gold: #f7b445; --ok: #b4c690; --wa: #2bb866;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
