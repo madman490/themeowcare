@@ -48,7 +48,8 @@ function ReviewForm({ booking, existing, onSaved }: { booking: Row; existing?: R
   );
 }
 
-function BookingsInner() {
+/** `extra`: shown under a sitter's own bookings, so it has a small heading and disappears when empty. */
+function BookingsInner({ extra }: { extra?: boolean }) {
   const { t, lang } = useI18n();
   const { userId, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -82,9 +83,10 @@ function BookingsInner() {
     load();
   }
 
+  if (extra && !rows?.length) return null;
   return (
     <section id="bookings" className="dash-section">
-      <p className="muted">{t("trips.lead")}</p>
+      {extra ? <h3>{t("my.asClient")}</h3> : <p className="muted">{t("trips.lead")}</p>}
       {error && <div className="notice">{error}</div>}
       <div className="panel">
         {rows == null && <p className="muted">{t("loading")}</p>}

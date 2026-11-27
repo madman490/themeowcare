@@ -74,7 +74,7 @@ const sq = {
   "rev.add": "Lini një vlerësim", "rev.text": "Si ishte përvoja juaj?", "rev.save": "Publiko vlerësimin", "rev.saved": "Faleminderit! Vlerësimi u publikua.",
   "rev.yours": "Vlerësimi juaj", "rev.pick": "Zgjidhni nga 1 deri në 5 yje.",
 
-  "dash.title": "Profili im si kujdestar", "dash.lead": "Menaxhoni rezervimet, ditët kur jeni të lirë, profilin dhe njoftimet tuaja.",
+  "dash.title": "Profili im si kujdestar", "dash.lead": "Menaxhoni profilin, çmimet, ditët kur jeni të lirë dhe njoftimet nga ne.",
   "dash.bookings": "Rezervimet", "dash.avail": "Disponueshmëria", "dash.profile": "Profili & çmimet", "dash.news": "Njoftimet nga ne",
   "join.title": "Bëhu kujdestar maceje", "join.lead": "Krijoni profilin tuaj falas, vendosni çmimet tuaja dhe merrni kërkesa nga pronarë macesh në qytetin tuaj.",
   "join.signin": "Për t'u bërë kujdestar, fillimisht krijoni një llogari ose hyni.",
@@ -122,7 +122,7 @@ const sq = {
   "n.job_hired": "{client} ju zgjodhi për {service}, {dates}",
   "n.job_declined": "Kërkesa e {client} për {dates} nuk është më e hapur",
 
-  "nav.requests": "Kërkesat e mia", "nav.dashboard": "Paneli", "my.title": "Paneli im", "nav.sitterProfile": "Profili im si kujdestar", "nav.becomeSitter": "Bëhu kujdestar",
+  "nav.requests": "Kërkesat e mia", "nav.myJobs": "Punët e mia", "my.sitterLead": "Rezervimet që klientët kanë bërë me ju. Pranojini, refuzojini ose shënojini si të përfunduara.", "my.asClient": "Rezervimet që keni bërë si klient", "myjobs.find": "Gjej punë", "myjobs.lead": "Punët ku keni aplikuar dhe ato ku jeni zgjedhur.", "myjobs.none.t": "Ende asnjë aplikim", "myjobs.none.p": "Gjeni një kërkesë të hapur dhe aplikoni me çmimin tuaj.", "nav.dashboard": "Paneli", "my.title": "Paneli im", "nav.sitterProfile": "Profili im si kujdestar", "nav.becomeSitter": "Bëhu kujdestar",
   "jst.open": "E hapur", "jst.filled": "U gjet kujdestar", "jst.closed": "E mbyllur",
   "ast.pending": "Në pritje", "ast.accepted": "U zgjodhët", "ast.declined": "Nuk u zgjodh", "ast.chosen": "I zgjedhur",
 
@@ -249,7 +249,7 @@ const en: Record<Key, string> = {
   "rev.add": "Leave a review", "rev.text": "How was your experience?", "rev.save": "Post review", "rev.saved": "Thank you! Your review is live.",
   "rev.yours": "Your review", "rev.pick": "Choose 1 to 5 stars.",
 
-  "dash.title": "My sitter profile", "dash.lead": "Manage your bookings, the days you're free, your profile and your notifications.",
+  "dash.title": "My sitter profile", "dash.lead": "Manage your profile, prices, the days you're free and updates from us.",
   "dash.bookings": "Bookings", "dash.avail": "Availability", "dash.profile": "Profile & prices", "dash.news": "Updates from us",
   "join.title": "Become a cat sitter", "join.lead": "Create your free profile, set your own prices and get requests from cat owners in your city.",
   "join.signin": "To become a sitter, first create an account or log in.",
@@ -297,7 +297,7 @@ const en: Record<Key, string> = {
   "n.job_hired": "{client} chose you for {service}, {dates}",
   "n.job_declined": "{client}'s request for {dates} is no longer open",
 
-  "nav.requests": "My requests", "nav.dashboard": "Dashboard", "my.title": "My dashboard", "nav.sitterProfile": "My sitter profile", "nav.becomeSitter": "Become a sitter",
+  "nav.requests": "My requests", "nav.myJobs": "My jobs", "my.sitterLead": "Bookings clients have made with you. Accept, decline or mark them as done.", "my.asClient": "Bookings you made as a client", "myjobs.find": "Find job", "myjobs.lead": "The jobs you've applied to and the ones you got.", "myjobs.none.t": "No applications yet", "myjobs.none.p": "Find an open request and apply with your price.", "nav.dashboard": "Dashboard", "my.title": "My dashboard", "nav.sitterProfile": "My sitter profile", "nav.becomeSitter": "Become a sitter",
   "jst.open": "Open", "jst.filled": "Sitter found", "jst.closed": "Closed",
   "ast.pending": "Waiting", "ast.accepted": "You were chosen", "ast.declined": "Not chosen", "ast.chosen": "Chosen",
 

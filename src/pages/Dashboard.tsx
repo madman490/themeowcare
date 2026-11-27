@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
@@ -8,11 +8,11 @@ import type { Announcement, Booking, BookingStatus, Sitter, Skill, SpokenLanguag
 import { Avatar, Empty, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
-type Tab = "bookings" | "avail" | "profile" | "news";
+type Tab = "avail" | "profile" | "news";
 type Msg = { ok: boolean; text: string } | null;
 
 // ------------------------------------------------------------------ bookings inbox
-function Inbox() {
+export function Inbox() {
   const { t, lang } = useI18n();
   const { userId, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Booking[] | null>(null);
@@ -358,9 +358,11 @@ function DashboardInner() {
   const [params, setParams] = useSearchParams();
   const hasMySitter = !!mySitter;
   useEffect(() => { if (hasMySitter) markKindsRead(["sitter_verified"]); }, [hasMySitter, markKindsRead]);
-  const tab = (["bookings", "avail", "profile", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "bookings") as Tab;
-  const newBookings = notifications.filter((n) => !n.read_at && (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired")).length;
+  const tab = (["avail", "profile", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "profile") as Tab;
   const newNews = notifications.filter((n) => !n.read_at && n.kind === "announcement").length;
+
+  // bookings live on the Dashboard page now; older links (emails already sent) still go there
+  if (params.get("tab") === "bookings") return <Navigate to="/my?tab=bookings" replace />;
 
   if (!mySitter) {
     return (
@@ -374,7 +376,7 @@ function DashboardInner() {
     );
   }
 
-  const tabs: [Tab, string, number][] = [["bookings", t("dash.bookings"), newBookings], ["avail", t("dash.avail"), 0], ["profile", t("dash.profile"), 0], ["news", t("dash.news"), newNews]];
+  const tabs: [Tab, string, number][] = [["profile", t("dash.profile"), 0], ["avail", t("dash.avail"), 0], ["news", t("dash.news"), newNews]];
   return (
     <div className="wrap join">
       <h1 className="page-title">{t("dash.title")}</h1>
@@ -392,7 +394,6 @@ function DashboardInner() {
         ))}
       </nav>
       <div className="panel">
-        {tab === "bookings" && <Inbox />}
         {tab === "avail" && <Availability sitter={mySitter} />}
         {tab === "profile" && <SitterForm existing={mySitter} onSaved={refreshSitter} />}
         {tab === "news" && <News />}

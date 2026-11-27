@@ -66,7 +66,9 @@ function AccountMenu({ sitterBadge }: { sitterBadge: number }) {
       {open && (
         <div className="menu account-menu" role="menu">
           <div className="menu-head"><small className="muted" style={{ overflowWrap: "anywhere" }}>{email}</small></div>
-          <Link className="menu-item" to="/my?tab=requests" onClick={() => setOpen(false)}>{t("nav.requests")}</Link>
+          {mySitter
+            ? <Link className="menu-item" to="/my?tab=jobs" onClick={() => setOpen(false)}>{t("nav.myJobs")}</Link>
+            : <Link className="menu-item" to="/my?tab=requests" onClick={() => setOpen(false)}>{t("nav.requests")}</Link>}
           <Link className="menu-item" to="/my?tab=bookings" onClick={() => setOpen(false)}>{t("nav.bookings")}</Link>
           {mySitter && (
             <Link className="menu-item" to="/dashboard" onClick={() => setOpen(false)}>
@@ -89,7 +91,11 @@ export default function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-  const sitterBadge = notifications.filter((n) => !n.read_at && ["booking_new", "booking_cancelled", "job_hired", "announcement", "sitter_verified"].includes(n.kind)).length;
+  const unread = (kinds: string[]) => notifications.filter((n) => !n.read_at && kinds.includes(n.kind)).length;
+  // what's new on "My sitter profile" (updates from us, the verified badge) vs on the Dashboard (bookings, requests, jobs)
+  const sitterBadge = unread(["announcement", "sitter_verified"]);
+  const dashBadge = unread(["booking_accepted", "booking_declined", "booking_completed", "job_application",
+    ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired", "job_declined"] : [])]);
 
   return (
     <>
@@ -98,7 +104,7 @@ export default function Layout() {
           <Link to="/" className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
           <nav className="tabs">
             <NavLink to="/" end>{t("nav.find")}</NavLink>
-            {userId && <NavLink to="/my">{t("nav.dashboard")}</NavLink>}
+            {userId && <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>}
             {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
             {userId && sitterReady && !mySitter
               ? <NavLink to="/dashboard">{t("nav.becomeSitter")}</NavLink>

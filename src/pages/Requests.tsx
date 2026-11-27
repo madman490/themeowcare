@@ -223,7 +223,8 @@ function RequestsInner() {
     <section id="requests" className="dash-section">
       <div className="req-head">
         <p className="muted">{t("reqs.lead")}</p>
-        <Link className="btn btn-sm" to="/requests/new">{t("post.btn")}</Link>
+        {/* with no requests yet, the empty message below carries the button instead */}
+        {!!rows?.length && <Link className="btn btn-sm" to="/requests/new">{t("post.btn")}</Link>}
       </div>
       {error && <div className="notice">{error}</div>}
       <div className="panel">

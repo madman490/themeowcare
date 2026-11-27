@@ -76,7 +76,7 @@ function JobCard({ job, mine, canApply, onChange }: {
           {mine.status === "pending" && (
             <ConfirmButton label={t("jobs.withdraw")} confirmLabel={t("jobs.withdrawConfirm")} className="btn btn-ghost btn-sm" onConfirm={withdraw} />
           )}
-          {mine.status === "accepted" && <Link className="btn btn-sm" to="/dashboard?tab=bookings">{t("reqs.viewBooking")}</Link>}
+          {mine.status === "accepted" && <Link className="btn btn-sm" to="/my?tab=bookings">{t("reqs.viewBooking")}</Link>}
         </div>
       ) : canApply && job.status === "open" ? (
         open ? <ApplyForm job={job} onSent={onChange} /> : (
@@ -84,6 +84,50 @@ function JobCard({ job, mine, canApply, onChange }: {
         )
       ) : null}
     </div>
+  );
+}
+
+/** The sitter's applications (waiting, chosen, not chosen): the "My jobs" tab of the Dashboard. */
+export function MyJobs() {
+  const { t } = useI18n();
+  const { userId, markKindsRead } = useAuth();
+  const [rows, setRows] = useState<(JobApplication & { request: JobRequest | null })[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { markKindsRead(["job_declined"]); }, [markKindsRead]);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    const { data, error: e } = await supabase.from("job_applications").select("*, request:job_requests(*)")
+      .eq("sitter_id", userId).order("created_at", { ascending: false });
+    if (e) setError(errorMessage(e));
+    setRows(((data as (JobApplication & { request: JobRequest | null })[]) ?? []).filter((a) => a.request));
+  }, [userId]);
+
+  useEffect(() => {
+    load();
+    if (!userId) return;
+    const ch = supabase.channel(channelName(`my-jobs-${userId}`))
+      .on("postgres_changes", { event: "*", schema: "public", table: "job_applications", filter: `sitter_id=eq.${userId}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [userId, load]);
+
+  return (
+    <section id="jobs" className="dash-section">
+      <div className="req-head">
+        <p className="muted">{t("myjobs.lead")}</p>
+        {/* with no applications yet, the empty message below carries the button instead */}
+        {!!rows?.length && <Link className="btn btn-sm" to="/jobs">{t("myjobs.find")}</Link>}
+      </div>
+      {error && <div className="notice">{error}</div>}
+      <div className="panel">
+        {rows == null && <p className="muted">{t("loading")}</p>}
+        {rows?.length === 0 && (
+          <Empty title={t("myjobs.none.t")} text={t("myjobs.none.p")} action={<Link className="btn" to="/jobs">{t("myjobs.find")}</Link>} />
+        )}
+        {rows?.map((a) => <JobCard key={a.id} job={a.request!} mine={a} canApply={false} onChange={load} />)}
+      </div>
+    </section>
   );
 }
 

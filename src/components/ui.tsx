@@ -153,8 +153,8 @@ export function JobFacts({ job, children }: { job: JobRequest; children?: ReactN
 
 export function notificationLink(n: AppNotification): string {
   if (n.kind === "job_application") return "/my?tab=requests";
-  if (n.kind === "job_declined") return "/jobs";
-  if (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired") return "/dashboard?tab=bookings";
+  if (n.kind === "job_declined") return "/my?tab=jobs";
+  if (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired") return "/my?tab=bookings";
   if (n.kind === "announcement") return "/dashboard?tab=news";
   if (n.kind === "sitter_verified") return "/dashboard?tab=profile";
   return "/my?tab=bookings";
