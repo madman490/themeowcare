@@ -7,8 +7,9 @@ import { Status } from "../components/ui";
 
 type Mode = "login" | "signup";
 
-/** Only allow redirects inside this site. */
-const safeNext = (v: string | null) => (v && v.startsWith("/") && !v.startsWith("//") ? v : "/");
+/** Only allow redirects inside this site: browsers read "/\evil.com" like "//evil.com", so backslashes are refused too. */
+const safeNext = (v: string | null) =>
+  v && v.startsWith("/") && !v.startsWith("//") && !v.includes("\\") && !/[\u0000-\u001f]/.test(v) ? v : "/";
 
 export default function Login() {
   const { t, lang } = useI18n();
