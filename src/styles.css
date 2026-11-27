@@ -12,7 +12,7 @@ img { max-width: 100%; display: block; }
   --accent: #c4633c; --accent-deep: #9e4827; --accent-soft: #fbe4d8; --on-accent: #ffffff;
   --honey: #f5a623; --honey-hover: #ffb43d; --honey-soft: #fff1d6; --honey-ink: #3a2803;
   --olive: #4a5a34; --olive-soft: #edf1e3;
-  --band: #34402a; --band-ink: #fbf6ec; --band-muted: #d5dcc6; --band-chip: rgba(255, 255, 255, .12);
+  --band: #efe2cc; --band-ink: #1f1a17; --band-muted: #5f5348; --band-chip: rgba(255, 255, 255, .72); --band-accent: #a9512b;
   --lav: #5d61d6; --lav-soft: #ecebfc;
   --gold: #f5a623; --ok: #4a5a34; --wa: #1f9e55;
   --shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 8px 24px rgba(40, 30, 20, .08);
@@ -196,11 +196,11 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 800; letter-spacing:
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 48px; align-items: center; padding-block: 56px 72px; }
 .hero { padding: 0; gap: 18px; }
 .hero h1 { font-size: clamp(2.2rem, 5.4vw, 3.8rem); line-height: 1.02; max-width: 14ch; }
-.hero h1 em { font-style: normal; color: var(--honey); }
+.hero h1 em { font-style: normal; color: var(--band-accent); }
 .hero p { color: var(--band-muted); font-size: 1.12rem; }
 .eyebrow { background: var(--band-chip); color: var(--band-ink); font-weight: 600; }
 .trust li { background: var(--band-chip); border: 0; color: var(--band-ink); }
-.trust li::before { color: var(--honey); }
+.trust li::before { color: var(--olive); }
 .search-card { position: relative; background: var(--card); color: var(--ink); border-radius: 28px; padding: 26px; box-shadow: 0 20px 50px rgba(0, 0, 0, .25); display: grid; gap: 16px; }
 .search-card h2 { font-size: 1.35rem; }
 .search-card .filters { margin: 0; padding: 0; border: 0; background: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
