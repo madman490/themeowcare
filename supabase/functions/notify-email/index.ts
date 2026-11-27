@@ -25,6 +25,11 @@ interface NotificationRow {
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const SITE_URL = env("SITE_URL").replace(/\/$/, "") || "http://localhost:5173";
+// how people reach the team (optional secrets CONTACT_EMAIL / CONTACT_WHATSAPP override these)
+const CONTACT_EMAIL = env("CONTACT_EMAIL") || "info@themeowtel.al";
+const CONTACT_WHATSAPP = env("CONTACT_WHATSAPP") || "+355 68 990 0950";
+const contactLine = (sq: boolean, lead: string) =>
+  `${lead}, ${sq ? "na kontaktoni" : "contact us"}: ${CONTACT_EMAIL} · WhatsApp ${CONTACT_WHATSAPP}.`;
 
 const esc = (v: unknown) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -129,6 +134,52 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         cta: sq ? "Gjej punë" : "Find jobs",
         link: `${SITE_URL}/jobs`,
       };
+    case "account_suspended":
+      return {
+        subject: sq ? "Llogaria juaj në The Meowcare u pezullua" : "Your The Meowcare account has been suspended",
+        lines: [
+          sq ? "Ekipi i The Meowcare pezulloi llogarinë tuaj. Për momentin nuk mund të hyni dhe profili e kërkesat tuaja nuk shfaqen në faqe."
+             : "The Meowcare team has suspended your account. For now you can't log in, and your profile and requests are not shown on the site.",
+          d.reason ? `${sq ? "Arsyeja" : "Reason"}: ${d.reason}` : (sq ? "Nuk u dha një arsye." : "No reason was given."),
+          contactLine(sq, sq ? "Për më shumë informacion ose për të kërkuar heqjen e pezullimit" : "For more information or to ask for the suspension to be lifted"),
+        ],
+        cta: sq ? "Na shkruani" : "Write to us",
+        link: `mailto:${CONTACT_EMAIL}`,
+      };
+    case "account_reactivated":
+      return {
+        subject: sq ? "Llogaria juaj në The Meowcare është sërish aktive" : "Your The Meowcare account is active again",
+        lines: [
+          sq ? "Pezullimi i llogarisë suaj u hoq. Mund të hyni dhe ta përdorni The Meowcare si më parë."
+             : "The suspension on your account has been lifted. You can log in and use The Meowcare as before.",
+          contactLine(sq, sq ? "Për çdo pyetje" : "If you have any questions"),
+        ],
+        cta: sq ? "Hyni në llogari" : "Log in",
+        link: `${SITE_URL}/login`,
+      };
+    case "account_deleted":
+      return d.by_admin
+        ? {
+          subject: sq ? "Llogaria juaj në The Meowcare u fshi" : "Your The Meowcare account has been deleted",
+          lines: [
+            sq ? "Ekipi i The Meowcare fshiu llogarinë tuaj dhe të dhënat që lidheshin me të (profilin, rezervimet, kërkesat dhe mesazhet)."
+               : "The Meowcare team has deleted your account and the data linked to it (profile, bookings, requests and messages).",
+            d.reason ? `${sq ? "Arsyeja" : "Reason"}: ${d.reason}` : (sq ? "Nuk u dha një arsye." : "No reason was given."),
+            contactLine(sq, sq ? "Për më shumë informacion" : "For more information"),
+          ],
+          cta: sq ? "Na shkruani" : "Write to us",
+          link: `mailto:${CONTACT_EMAIL}`,
+        }
+        : {
+          subject: sq ? "Llogaria juaj në The Meowcare u fshi" : "Your The Meowcare account has been deleted",
+          lines: [
+            sq ? "Siç kërkuat, llogaria juaj dhe të dhënat që lidheshin me të u fshinë. Faleminderit që përdorët The Meowcare."
+               : "As you asked, your account and the data linked to it have been deleted. Thank you for using The Meowcare.",
+            contactLine(sq, sq ? "Nëse nuk e bëtë ju këtë" : "If this wasn't you"),
+          ],
+          cta: sq ? "Na shkruani" : "Write to us",
+          link: `mailto:${CONTACT_EMAIL}`,
+        };
     case "message_new":
       // one email per conversation until the person reads it (the database only notifies once)
       return {
@@ -198,13 +249,19 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+  // account notices (suspended, reactivated, deleted) always go out, whatever the email setting
+  const accountNotice = n.kind.startsWith("account_");
   const { data: profile } = await admin.from("profiles").select("language, email_notifications").eq("id", n.user_id).maybeSingle();
-  if (!profile?.email_notifications) return new Response("emails off", { status: 200 });
-  const { data: userData } = await admin.auth.admin.getUserById(n.user_id);
-  const to = userData?.user?.email;
+  if (!accountNotice && !profile?.email_notifications) return new Response("emails off", { status: 200 });
+  // a deleted account is gone by now, so its notice carries the address and language itself
+  let to = typeof n.data.email === "string" ? n.data.email : undefined;
+  if (!to) {
+    const { data: userData } = await admin.auth.admin.getUserById(n.user_id);
+    to = userData?.user?.email;
+  }
   if (!to) return new Response("no email", { status: 200 });
 
-  const lang: Lang = profile.language === "en" ? "en" : "sq";
+  const lang: Lang = (profile?.language ?? n.data.language) === "en" ? "en" : "sq";
   const r = render(n, lang);
   // accept "https://api.zeptomail.eu/" as well as "api.zeptomail.eu"
   const host = (env("ZEPTOMAIL_HOST") || "api.zeptomail.com").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");

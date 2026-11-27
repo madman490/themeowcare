@@ -197,6 +197,16 @@ function Thread({ id, onChange }: { id: string; onChange: () => void }) {
         {messages.map((m) => (
           <div key={m.id} className={"bubble-row" + (mine(m) ? " mine" : "")}>
             <div className="bubble">
+              {/* admins read both sides, so every message says who sent it */}
+              {!participant && (
+                <small className="bubble-sender">
+                  {m.sender_id === info.sitter_id
+                    ? `${info.sitter_name} · ${t("chat.roleSitter")}`
+                    : m.sender_id === info.client_id
+                      ? `${info.client_name || "—"} · ${t("chat.roleClient")}`
+                      : "—"}
+                </small>
+              )}
               {m.attachment_path && m.attachment_type === "image" && urls.get(m.attachment_path) && (
                 <a href={urls.get(m.attachment_path)} target="_blank" rel="noopener"><img src={urls.get(m.attachment_path)} alt="" /></a>
               )}

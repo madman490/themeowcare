@@ -11,6 +11,8 @@ export interface Profile {
   language: Lang;
   email_notifications: boolean;
   is_admin: boolean;
+  suspended_at: string | null;
+  suspended_reason: string | null;
   created_at: string;
 }
 
@@ -131,7 +133,10 @@ export type NotificationKind =
   | "job_hired"
   | "job_declined"
   | "message_new"
-  | "chat_report";
+  | "chat_report"
+  | "account_suspended"
+  | "account_reactivated"
+  | "account_deleted";
 
 export interface AppNotification {
   id: string;
@@ -179,4 +184,25 @@ export interface ChatReport {
   reason: string;
   resolved_at: string | null;
   created_at: string;
+}
+
+/** One row of admin_accounts(): an account with its email and sitter details, for the admin lists. */
+export interface AdminAccount {
+  id: string;
+  email: string;
+  full_name: string;
+  phone: string | null;
+  language: Lang;
+  created_at: string;
+  last_sign_in_at: string | null;
+  is_admin: boolean;
+  suspended_at: string | null;
+  suspended_reason: string | null;
+  is_sitter: boolean;
+  sitter_name: string | null;
+  sitter_city: string | null;
+  verified: boolean;
+  is_listed: boolean;
+  bookings_as_client: number;
+  bookings_as_sitter: number;
 }

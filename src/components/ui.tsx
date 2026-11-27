@@ -154,6 +154,7 @@ export function JobFacts({ job, children }: { job: JobRequest; children?: ReactN
 
 export function notificationLink(n: AppNotification): string {
   if (n.kind === "message_new" || n.kind === "chat_report") return `/messages/${(n.data as Record<string, string>).conversation_id}`;
+  if (n.kind.startsWith("account_")) return "/account";
   if (n.kind === "job_application") return "/my?tab=requests";
   if (n.kind === "job_declined") return "/my?tab=jobs";
   if (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired") return "/my?tab=bookings";

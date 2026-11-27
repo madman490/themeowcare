@@ -79,7 +79,8 @@ export function Inbox() {
 }
 
 // ------------------------------------------------------------------ availability
-function Availability({ sitter }: { sitter: Sitter }) {
+/** A sitter's working days and blocked dates; admins use it for any sitter. */
+export function Availability({ sitter }: { sitter: Sitter }) {
   const { t, lang } = useI18n();
   const { refreshSitter } = useAuth();
   const [weekdays, setWeekdays] = useState<Set<number>>(new Set(sitter.weekdays));
@@ -188,9 +189,11 @@ const priceKeys = ["short", "long", "night", "meds"] as const;
 const priceField = { short: "price_short", long: "price_long", night: "price_night", meds: "price_meds" } as const;
 const defaults = { short: 1000, long: 1600, night: 3500, meds: 200 };
 
-function SitterForm({ existing, onSaved }: { existing: Sitter | null; onSaved: () => void }) {
+/** The sitter profile form. `ownerId` lets an admin edit someone else's profile (defaults to the signed-in sitter). */
+export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | null; onSaved: () => void; ownerId?: string }) {
   const { t } = useI18n();
-  const { userId, profile } = useAuth();
+  const { userId: me, profile } = useAuth();
+  const userId = ownerId ?? me;
   const [f, setF] = useState(() => ({
     display_name: existing?.display_name ?? profile?.full_name ?? "",
     whatsapp: existing ? `+${existing.whatsapp}` : profile?.phone ? `+${profile.phone}` : "",
@@ -250,7 +253,10 @@ function SitterForm({ existing, onSaved }: { existing: Sitter | null; onSaved: (
       has_own_cats: f.has_own_cats, works_holidays: f.works_holidays, is_listed: f.is_listed,
       price_short: p("short"), price_long: p("long"), price_night: p("night"), price_meds: p("meds"), photo_path: photo,
     };
-    const { error } = await supabase.from("sitters").upsert(row);
+    // an existing profile is updated (that's what lets an admin save someone else's); a new one is created
+    const { error } = existing
+      ? await supabase.from("sitters").update({ ...row, id: undefined }).eq("id", userId!)
+      : await supabase.from("sitters").upsert(row);
     setBusy(false);
     if (error) return setMsg({ ok: false, text: errorMessage(error) });
     setMsg({ ok: true, text: t("j.saved") });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { fmtStamp } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/i18n";
@@ -66,6 +66,9 @@ function AccountMenu({ sitterBadge }: { sitterBadge: number }) {
       {open && (
         <div className="menu account-menu" role="menu">
           <div className="menu-head"><small className="muted" style={{ overflowWrap: "anywhere" }}>{email}</small></div>
+          {profile?.is_admin ? (
+            <Link className="menu-item" to="/admin" onClick={() => setOpen(false)}>{t("nav.adminPanel")}</Link>
+          ) : <>
           {mySitter
             ? <Link className="menu-item" to="/my?tab=jobs" onClick={() => setOpen(false)}>{t("nav.myJobs")}</Link>
             : <Link className="menu-item" to="/my?tab=requests" onClick={() => setOpen(false)}>{t("nav.requests")}</Link>}
@@ -76,11 +79,29 @@ function AccountMenu({ sitterBadge }: { sitterBadge: number }) {
               {sitterBadge > 0 && <span className="badge">{sitterBadge}</span>}
             </Link>
           )}
+          </>}
           <Link className="menu-item" to="/account" onClick={() => setOpen(false)}>{t("nav.account")}</Link>
           <button type="button" className="menu-item" onClick={async () => { setOpen(false); await signOut(); navigate("/"); }}>{t("nav.logout")}</button>
         </div>
       )}
     </div>
+  );
+}
+
+function Suspended({ reason }: { reason: string | null }) {
+  const { t } = useI18n();
+  const { signOut } = useAuth();
+  return (
+    <main>
+      <div className="wrap">
+        <div className="auth-card">
+          <h1>{t("susp.title")}</h1>
+          <p style={{ margin: 0 }}>{t("susp.p")}</p>
+          {reason && <p className="muted" style={{ margin: 0 }}>{t("susp.reason")} {reason}</p>}
+          <button className="btn" type="button" onClick={() => signOut()}>{t("nav.logout")}</button>
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -98,28 +119,43 @@ export default function Layout() {
     ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired", "job_declined"] : [])]);
   // one unread "message_new" notification per conversation with unread messages
   const chatBadge = unread(["message_new"]);
+  const isAdmin = !!profile?.is_admin;
+
+  // admin accounts only manage the site: the client and sitter pages send them to the admin panel
+  // (they can still look at public pages, and read any conversation from the panel)
+  const clientOnly = /^\/(my|jobs|dashboard|bookings|requests)(\/|$)/.test(pathname) || pathname === "/messages";
+  if (isAdmin && clientOnly) return <Navigate to="/admin" replace />;
+
+  // a suspended account: its session can outlive the suspension by up to an hour, so show why and let them log out
+  if (profile?.suspended_at) return <Suspended reason={profile.suspended_reason} />;
 
   return (
     <>
       <header className="top">
         <div className="wrap top-inner">
-          <Link to="/" className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
+          <Link to={isAdmin ? "/admin" : "/"} className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
           <nav className="tabs">
-            <NavLink to="/" end>{t("nav.find")}</NavLink>
-            {userId && <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>}
-            {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
-            {userId && sitterReady && !mySitter
-              ? <NavLink to="/dashboard">{t("nav.becomeSitter")}</NavLink>
-              : <NavLink to="/jobs">{t("nav.sitters")}</NavLink>}
-            {profile?.is_admin && <NavLink to="/admin">{t("nav.admin")}</NavLink>}
+            {isAdmin ? <>
+              <NavLink to="/admin">{t("nav.adminPanel")}</NavLink>
+              <NavLink to="/" end>{t("nav.viewSite")}</NavLink>
+            </> : <>
+              <NavLink to="/" end>{t("nav.find")}</NavLink>
+              {userId && <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>}
+              {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
+              {userId && sitterReady && !mySitter
+                ? <NavLink to="/dashboard">{t("nav.becomeSitter")}</NavLink>
+                : <NavLink to="/jobs">{t("nav.sitters")}</NavLink>}
+            </>}
           </nav>
           <div className="top-actions">
             <button className="lang" type="button" onClick={() => setLang(lang === "sq" ? "en" : "sq")}>{lang === "sq" ? "EN" : "SQ"}</button>
             {userId ? (
               <>
-                <Link className="icon-btn" to="/messages" aria-label={t("nav.messages")} title={t("nav.messages")}>
-                  💬{chatBadge > 0 && <span className="badge">{chatBadge > 9 ? "9+" : chatBadge}</span>}
-                </Link>
+                {!isAdmin && (
+                  <Link className="icon-btn" to="/messages" aria-label={t("nav.messages")} title={t("nav.messages")}>
+                    💬{chatBadge > 0 && <span className="badge">{chatBadge > 9 ? "9+" : chatBadge}</span>}
+                  </Link>
+                )}
                 <Bell />
                 <AccountMenu sitterBadge={mySitter ? sitterBadge : 0} />
               </>

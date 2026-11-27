@@ -58,6 +58,9 @@ Row Level Security is on for every table (see the migration):
 - Prices and availability are checked again in the database when a booking is created, so the browser cannot fake them.
 - Booking status changes go through `set_booking_status`, which only allows: sitter accepts/declines/completes, client cancels.
 - Only admins can verify sitters or post updates; nobody can make themselves an admin.
+- Admin accounts get an admin-only site (`/admin`): Clients and Sitters lists with edit, suspend and delete, plus
+  bookings, job requests, conversations, reviews and updates. A suspended account can't sign in (Supabase ban),
+  disappears from the site, and nobody can book, apply to or message it (`admin_set_suspended`).
 - Phone and WhatsApp numbers can't be read from the tables; `sitter_contacts` and `booking_phones` hand them out only
   to the person, admins, or the other side of an accepted booking.
 - Chat: a conversation opens automatically with a booking request or a job application; only the two people and admins

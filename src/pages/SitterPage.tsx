@@ -35,6 +35,7 @@ function BookingForm({ sitter, blocked }: { sitter: Sitter; blocked: Set<string>
     return <div className="notice">{t("book.signin")} <Link to={`/login?next=/sitter/${sitter.id}`}>{t("nav.login")}</Link></div>;
   }
   if (userId === sitter.id) return <div className="notice">{t("book.own")}</div>;
+  if (profile?.is_admin) return <div className="notice">{t("book.admin")} <Link to="/admin?tab=sitters">{t("nav.adminPanel")}</Link></div>;
 
   const est = estimate(sitter, service, from, to, cats, visits, meds);
   const bad = from && to && to >= from ? unavailableDates(sitter, blocked, from, to) : [];
