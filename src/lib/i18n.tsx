@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Lang } from "./types";
 
 const sq = {
-  "nav.find": "Gjej kujdestar", "nav.bookings": "Rezervimet e mia", "nav.sitters": "Për kujdestarët", "nav.admin": "Admin",
+  "nav.find": "Gjej shërbime", "nav.bookings": "Rezervimet e mia", "nav.sitters": "Gjej punë", "nav.admin": "Admin",
   "nav.login": "Hyr", "nav.signup": "Regjistrohu", "nav.account": "Llogaria", "nav.logout": "Dil", "nav.notifications": "Njoftimet",
 
   "hero.eyebrow": "🐾 Nga ekipi i The Meowtel, hoteli i maceve në Tiranë",
@@ -131,7 +131,7 @@ const sq = {
 type Key = keyof typeof sq;
 
 const en: Record<Key, string> = {
-  "nav.find": "Find a sitter", "nav.bookings": "My bookings", "nav.sitters": "For sitters", "nav.admin": "Admin",
+  "nav.find": "Find Services", "nav.bookings": "My bookings", "nav.sitters": "Find Jobs", "nav.admin": "Admin",
   "nav.login": "Log in", "nav.signup": "Sign up", "nav.account": "Account", "nav.logout": "Log out", "nav.notifications": "Notifications",
 
   "hero.eyebrow": "🐾 From the team behind The Meowtel, Tirana's cat hotel",

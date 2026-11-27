@@ -104,7 +104,10 @@ export default function Layout() {
                 <AccountMenu />
               </>
             ) : (
-              <Link className="btn btn-sm" to="/login">{t("nav.login")}</Link>
+              <>
+                <Link className="btn btn-sm btn-ghost" to="/login">{t("nav.login")}</Link>
+                <Link className="btn btn-sm" to="/login?mode=signup">{t("nav.signup")}</Link>
+              </>
             )}
           </div>
         </div>

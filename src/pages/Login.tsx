@@ -17,7 +17,13 @@ export default function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
-  const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signup" : "login");
+  const urlMode: Mode = params.get("mode") === "signup" ? "signup" : "login";
+  const [mode, setMode] = useState<Mode>(urlMode);
+  // The header's Log in / Sign up links can be clicked while this page is already open.
+  useEffect(() => {
+    setMode(urlMode);
+    setMsg(null);
+  }, [urlMode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
