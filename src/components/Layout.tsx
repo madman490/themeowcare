@@ -108,7 +108,8 @@ function Suspended({ reason }: { reason: string | null }) {
 export default function Layout() {
   const { t, lang, setLang } = useI18n();
   const { userId, profile, mySitter, sitterReady, notifications } = useAuth();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -129,18 +130,30 @@ export default function Layout() {
   // a suspended account: its session can outlive the suspension by up to an hour, so show why and let them log out
   if (profile?.suspended_at) return <Suspended reason={profile.suspended_reason} />;
 
+  // sitters *land* on the open jobs (filtered to their city): when they first open the site or just logged in.
+  // Clicking Home or the logo afterwards shows the main page as usual.
+  const landing = location.key === "default" || (location.state as { landing?: boolean } | null)?.landing === true;
+  if (mySitter && pathname === "/" && landing) return <Navigate to="/jobs" replace />;
+  // until we know whether a signed-in person is a sitter, don't flash the main page at them on arrival
+  const holdHome = !!userId && !sitterReady && pathname === "/" && landing;
+  const home = isAdmin ? "/admin" : "/";
+
   return (
     <>
       <header className="top">
         <div className="wrap top-inner">
-          <Link to={isAdmin ? "/admin" : "/"} className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
+          <Link to={home} className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
           <nav className="tabs">
             {isAdmin ? <>
               <NavLink to="/admin">{t("nav.adminPanel")}</NavLink>
               <NavLink to="/" end>{t("nav.viewSite")}</NavLink>
-            </> : <>
+            </> : mySitter ? <>
               {/* sitters offer the services rather than look for them, so for them it's just the main page */}
-              <NavLink to="/" end>{mySitter ? t("nav.home") : t("nav.find")}</NavLink>
+              <NavLink to="/" end>{t("nav.home")}</NavLink>
+              <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>
+              <NavLink to="/jobs">{t("nav.sitters")}</NavLink>
+            </> : <>
+              <NavLink to="/" end>{t("nav.find")}</NavLink>
               {userId && <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>}
               {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
               {userId && sitterReady && !mySitter
@@ -170,7 +183,7 @@ export default function Layout() {
         </div>
       </header>
       <main>
-        <Outlet />
+        {holdHome ? null : <Outlet />}
       </main>
       <footer>
         <div className="wrap foot">

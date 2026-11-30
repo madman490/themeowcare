@@ -32,7 +32,8 @@ export default function Login() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    if (userId) navigate(next, { replace: true });
+    // "landing": a sitter arriving after login goes on to their open jobs (see Layout)
+    if (userId) navigate(next, { replace: true, state: { landing: true } });
   }, [userId, next, navigate]);
 
   async function submit(e: FormEvent) {
