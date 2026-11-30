@@ -139,7 +139,8 @@ export default function Layout() {
               <NavLink to="/admin">{t("nav.adminPanel")}</NavLink>
               <NavLink to="/" end>{t("nav.viewSite")}</NavLink>
             </> : <>
-              <NavLink to="/" end>{t("nav.find")}</NavLink>
+              {/* sitters offer the services rather than look for them, so for them it's just the main page */}
+              <NavLink to="/" end>{mySitter ? t("nav.home") : t("nav.find")}</NavLink>
               {userId && <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>}
               {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
               {userId && sitterReady && !mySitter
