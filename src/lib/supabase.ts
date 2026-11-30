@@ -26,7 +26,8 @@ export const SITTER_COLUMNS =
   "verified, photo_path, created_at, updated_at, offers_sitting, offers_grooming, groom_at_home, groom_at_place, groom_place_area";
 export const BOOKING_COLUMNS =
   "id, client_id, sitter_id, service, start_date, end_date, cats, visits_per_day, medication, client_name, " +
-  "notes, estimated_total, status, request_id, created_at, updated_at, appointment_time, grooming_services, location";
+  "notes, estimated_total, status, request_id, created_at, updated_at, appointment_time, grooming_services, location, " +
+  "sitter_done_at, client_done_at, problem_at, problem_reason";
 
 /** WhatsApp numbers of these sitters that the viewer may see (themselves, admin, or an accepted booking). */
 export async function sitterContacts(ids: string[]): Promise<Map<string, string>> {

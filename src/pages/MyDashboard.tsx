@@ -22,8 +22,8 @@ function MyDashboardInner() {
   const tab: Tab = asked === "requests" || asked === "jobs" ? second : "bookings";
   const unread = (kinds: string[]) => notifications.filter((n) => !n.read_at && kinds.includes(n.kind)).length;
   const tabs: [Tab, string, number][] = [
-    ["bookings", t("trips.title"), unread(["booking_accepted", "booking_declined", "booking_completed",
-      ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired"] : [])])],
+    ["bookings", t("trips.title"), unread(["booking_accepted", "booking_declined", "booking_completed", "booking_done_by_sitter",
+      ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired", "booking_done_by_client"] : [])])],
     mySitter
       ? ["jobs", t("nav.myJobs"), unread(["job_declined"])]
       : ["requests", t("reqs.title"), unread(["job_application"])],

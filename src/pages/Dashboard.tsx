@@ -5,7 +5,7 @@ import { CITIES, datesBetween, GROOM_SERVICES, fmtDay, fmtStamp, lek, normalizeP
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, bookingPhones, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
 import type { Announcement, Booking, BookingStatus, GroomService, Sitter, Skill, SpokenLanguage } from "../lib/types";
-import { Avatar, Empty, Status, StatusPill, Verified, WhenRows } from "../components/ui";
+import { Avatar, CompletionPanel, ContactReveal, Empty, Status, StatusPill, Verified, WhenRows } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
 type Tab = "avail" | "profile" | "news";
@@ -17,7 +17,7 @@ export function Inbox() {
   const { userId, notifications, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { markKindsRead(["booking_new", "booking_cancelled", "job_hired"]); }, [markKindsRead]);
+  useEffect(() => { markKindsRead(["booking_new", "booking_cancelled", "job_hired", "booking_done_by_client"]); }, [markKindsRead]);
 
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.from("bookings").select(BOOKING_COLUMNS).eq("sitter_id", userId!).order("created_at", { ascending: false });
@@ -54,7 +54,7 @@ export function Inbox() {
             <dt>{t("book.cats")}</dt><dd>{b.cats}</dd>
             {b.service !== "night" && b.service !== "grooming" && <><dt>{t("book.visits")}</dt><dd>{b.visits_per_day}</dd></>}
             {b.medication && <><dt>{t("req.meds")}</dt><dd>{t("yes")}</dd></>}
-            <dt>{t("req.phone")}</dt><dd>{b.client_phone ? `+${b.client_phone}` : <span className="muted">{t("req.phoneAfter")}</span>}</dd>
+            <dt>{t("req.phone")}</dt><dd>{b.client_phone ? <span className="muted">{t("cw.behind")}</span> : <span className="muted">{t("req.phoneAfter")}</span>}</dd>
             <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
             {b.notes && <><dt>{t("req.notes")}</dt><dd>{b.notes}</dd></>}
             <dt>{t("req.received")}</dt><dd>{fmtStamp(b.created_at, lang)}</dd>
@@ -65,13 +65,12 @@ export function Inbox() {
               <button className="btn btn-sm" type="button" onClick={() => setStatus(b.id, "accepted")}>{t("act.accept")}</button>
               <button className="btn btn-ghost btn-sm" type="button" onClick={() => setStatus(b.id, "declined")}>{t("act.decline")}</button>
             </>}
-            {b.status === "accepted" && (
-              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setStatus(b.id, "completed")}>{t("act.done")}</button>
-            )}
             {b.status === "accepted" && b.client_phone && (
-              <a className="wa-link" href={`https://wa.me/${b.client_phone}`} target="_blank" rel="noopener">{t("act.waClient")}</a>
+              <ContactReveal phone={b.client_phone} label={t("cw.client")} />
             )}
           </div>
+          {/* completing takes both sides; the client confirms too */}
+          <CompletionPanel b={b} side="sitter" other={b.client_name} onChange={load} />
         </div>
       ))}
     </>

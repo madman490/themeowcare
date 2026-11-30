@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { avatarColor, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES } from "../lib/format";
+import { addDays, avatarColor, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { photoUrl } from "../lib/supabase";
-import type { AppNotification, ApplicationStatus, BookingStatus, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
+import { errorMessage, photoUrl, supabase } from "../lib/supabase";
+import type { AppNotification, ApplicationStatus, Booking, BookingStatus, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
 
 export function Avatar({ sitter, large }: { sitter: Pick<Sitter, "id" | "display_name" | "photo_path">; large?: boolean }) {
   const url = photoUrl(sitter.photo_path);
@@ -70,6 +70,102 @@ export function SitterCard({ sitter, rating, service }: { sitter: Sitter; rating
         </span>
       </div>
     </Link>
+  );
+}
+
+/** The safety points people read before contacting each other outside The Meowcare. */
+export function ContactWarning({ compact, line = "cw.short" }: { compact?: boolean; line?: "cw.short" | "cw.bookings" }) {
+  const { t } = useI18n();
+  return (
+    <div className="contact-warning" role="note">
+      <strong>⚠️ {t("cw.title")}</strong>
+      {/* the responsibility notice comes first, for clients and sitters alike (see the terms, section 11) */}
+      <span className="contact-warning-lead">{t("cw.liability")}</span>
+      {compact ? <span>{t(line)}</span> : (
+        <ul>{(["cw.1", "cw.2", "cw.3", "cw.4"] as const).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A phone / WhatsApp number behind one click: the person first reads the safety warning,
+ * then sees the number and can open WhatsApp.
+ */
+export function ContactReveal({ phone, label }: { phone: string; label: string }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  if (!open) return <button className="btn btn-ghost btn-sm" type="button" onClick={() => setOpen(true)}>📞 {label}</button>;
+  return (
+    <div className="contact-reveal">
+      <ContactWarning />
+      <div className="actions">
+        <a className="btn btn-sm" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">{t("cw.openWa")}</a>
+        <a className="btn btn-ghost btn-sm" href={`tel:+${phone}`}>+{phone}</a>
+        <button className="linkbtn plain" type="button" onClick={() => setOpen(false)}>{t("cw.hide")}</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Completing an accepted booking takes both sides: each marks it as done from the last day on.
+ * If only one side did, it completes by itself 3 days after the end date, unless the client
+ * reported a problem. `side` is who is looking; `other` is the other person's name.
+ */
+export function CompletionPanel({ b, side, other, onChange }: {
+  b: Booking; side: "client" | "sitter"; other: string; onChange: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  if (b.status !== "accepted") return null;
+
+  const mine = side === "sitter" ? b.sitter_done_at : b.client_done_at;
+  const theirs = side === "sitter" ? b.client_done_at : b.sitter_done_at;
+  const ended = b.end_date <= todayISO();
+  const autoOn = fmtDay(addDays(b.end_date, 3), lang);
+
+  async function markDone() {
+    const { error: e } = await supabase.rpc("mark_booking_done", { p_booking: b.id });
+    if (e) return setError(errorMessage(e));
+    onChange();
+  }
+  async function report() {
+    const { error: e } = await supabase.rpc("report_booking_problem", { p_booking: b.id, p_reason: reason });
+    if (e) return setError(errorMessage(e));
+    setReporting(false);
+    onChange();
+  }
+
+  return (
+    <div className="completion">
+      {b.problem_at && <div className="notice" style={{ margin: 0 }}>{t("done.problemSent", { reason: b.problem_reason ?? "" })}</div>}
+      {!ended && <span className="muted">{t("done.notYet", { date: fmtDay(b.end_date, lang) })}</span>}
+      {ended && theirs && !mine && <strong>{t(side === "client" ? "done.other.client" : "done.other.sitter", { name: other })}</strong>}
+      {ended && mine && !theirs && (
+        <span className="muted">
+          {t("done.waiting", { name: other })}{!b.problem_at && <> {t("done.auto", { name: other, date: autoOn })}</>}
+        </span>
+      )}
+      {ended && !mine && (
+        <div className="actions">
+          <ConfirmButton label={`✓ ${t("done.mark")}`} confirmLabel={t("done.confirm")} className="btn btn-sm" onConfirm={markDone} />
+          {side === "client" && !b.problem_at && !reporting && (
+            <button className="btn btn-ghost btn-sm" type="button" onClick={() => setReporting(true)}>{t("done.problem")}</button>
+          )}
+        </div>
+      )}
+      {reporting && (
+        <div className="suspend-form">
+          <input maxLength={1000} placeholder={t("done.problemPh")} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <button className="btn btn-danger btn-sm" type="button" disabled={!reason.trim()} onClick={report}>{t("done.problemSend")}</button>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => setReporting(false)}>{t("chat.cancel")}</button>
+        </div>
+      )}
+      {error && <span className="warn">{error}</span>}
+    </div>
   );
 }
 
@@ -182,6 +278,7 @@ export function JobFacts({ job, children }: { job: JobRequest; children?: ReactN
 export function notificationLink(n: AppNotification): string {
   if (n.kind === "message_new" || n.kind === "chat_report") return `/messages/${(n.data as Record<string, string>).conversation_id}`;
   if (n.kind.startsWith("account_")) return "/account";
+  if (n.kind === "booking_problem") return "/admin?tab=bookings";
   if (n.kind === "job_application") return "/my?tab=requests";
   if (n.kind === "job_declined") return "/my?tab=jobs";
   if (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired") return "/my?tab=bookings";

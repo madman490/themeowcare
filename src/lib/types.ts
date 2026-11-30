@@ -83,6 +83,11 @@ export interface Booking {
   appointment_time: string | null;
   grooming_services: GroomService[];
   location: GroomLocation | null;
+  /** both sides mark a booking as done; when both have, it is completed */
+  sitter_done_at: string | null;
+  client_done_at: string | null;
+  problem_at: string | null;
+  problem_reason: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -155,7 +160,10 @@ export type NotificationKind =
   | "chat_report"
   | "account_suspended"
   | "account_reactivated"
-  | "account_deleted";
+  | "account_deleted"
+  | "booking_done_by_sitter"
+  | "booking_done_by_client"
+  | "booking_problem";
 
 export interface AppNotification {
   id: string;

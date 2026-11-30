@@ -58,7 +58,10 @@ Row Level Security is on for every table (see the migration):
 
 - Bookings, including the client's phone number, are visible only to that client, that sitter and admins.
 - Prices and availability are checked again in the database when a booking is created, so the browser cannot fake them.
-- Booking status changes go through `set_booking_status`, which only allows: sitter accepts/declines/completes, client cancels.
+- Booking status changes go through `set_booking_status`, which only allows: sitter accepts/declines, client cancels.
+  Completing takes both sides (`mark_booking_done`); if only one side marked it, a daily `pg_cron` job
+  (`auto_complete_bookings`) completes it 3 days after the end date, unless the client reported a problem
+  (`report_booking_problem`), which goes to the admins.
 - Only admins can verify sitters or post updates; nobody can make themselves an admin.
 - Admin accounts get an admin-only site (`/admin`): Clients and Sitters lists with edit, suspend and delete, plus
   bookings, job requests, conversations, reviews and updates. A suspended account can't sign in (Supabase ban),

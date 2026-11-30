@@ -318,6 +318,11 @@ function Bookings() {
         <div className="row" key={b.id}>
           <div>
             <strong>{b.client_name}</strong> → {b.sitter?.display_name ?? "—"} {b.request_id && <span className="chip">{t("adm.fromJob")}</span>}
+            {b.problem_at && <span className="chip off" style={{ marginLeft: 6 }}>{t("adm.problem")}</span>}
+            {b.status === "accepted" && (b.sitter_done_at || b.client_done_at) && (
+              <span className="chip" style={{ marginLeft: 6 }}>{[b.sitter_done_at && t("adm.sitterDone"), b.client_done_at && t("adm.clientDone")].filter(Boolean).join(" · ")}</span>
+            )}
+            {b.problem_reason && <div className="warn adm-meta">{b.problem_reason}</div>}
             <div className="muted adm-meta">{t(`svc.${b.service}`)} · {whenText(b, lang)} · {b.cats} 🐈 · {lek(b.estimated_total)}</div>
             <div className="muted adm-meta">{t("req.received")} {fmtStamp(b.created_at, lang)}</div>
           </div>

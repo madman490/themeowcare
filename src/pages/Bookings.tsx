@@ -5,7 +5,7 @@ import { lek } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, errorMessage, sitterContacts, supabase } from "../lib/supabase";
 import type { Booking, Review, Sitter } from "../lib/types";
-import { Avatar, ConfirmButton, Empty, Status, StatusPill, WhenRows } from "../components/ui";
+import { Avatar, CompletionPanel, ConfirmButton, ContactReveal, ContactWarning, Empty, Status, StatusPill, WhenRows } from "../components/ui";
 
 type Row = Booking & { sitter: Pick<Sitter, "id" | "display_name" | "whatsapp" | "photo_path"> | null };
 
@@ -53,7 +53,7 @@ function BookingsInner({ extra }: { extra?: boolean }) {
   const { t } = useI18n();
   const { userId, notifications, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Row[] | null>(null);
-  useEffect(() => { markKindsRead(["booking_accepted", "booking_declined", "booking_completed"]); }, [markKindsRead]);
+  useEffect(() => { markKindsRead(["booking_accepted", "booking_declined", "booking_completed", "booking_done_by_sitter"]); }, [markKindsRead]);
   const [reviews, setReviews] = useState<Map<string, Review>>(new Map());
   const [error, setError] = useState("");
 
@@ -85,6 +85,8 @@ function BookingsInner({ extra }: { extra?: boolean }) {
   return (
     <section id="bookings" className="dash-section">
       {extra ? <h3>{t("my.asClient")}</h3> : <p className="muted">{t("trips.lead")}</p>}
+      {/* clients see the responsibility notice up front, not only behind "Contact the sitter" */}
+      {!extra && rows != null && rows.length > 0 && <ContactWarning compact line="cw.bookings" />}
       {error && <div className="notice">{error}</div>}
       <div className="panel">
         {rows == null && <p className="muted">{t("loading")}</p>}
@@ -109,12 +111,13 @@ function BookingsInner({ extra }: { extra?: boolean }) {
             <div className="actions">
               <Link className="btn btn-ghost btn-sm" to={`/messages?with=${b.sitter_id}`}>{t("chat.message")}</Link>
               {b.sitter?.whatsapp && b.status === "accepted" && (
-                <a className="btn btn-ghost btn-sm" href={`https://wa.me/${b.sitter.whatsapp}`} target="_blank" rel="noopener">{t("trips.wa")}</a>
+                <ContactReveal phone={b.sitter.whatsapp} label={t("cw.sitter")} />
               )}
               {["pending", "accepted"].includes(b.status) && (
                 <ConfirmButton label={t("trips.cancel")} confirmLabel={t("trips.cancelConfirm")} className="btn btn-danger btn-sm" onConfirm={() => cancel(b.id)} />
               )}
             </div>
+            <CompletionPanel b={b} side="client" other={b.sitter?.display_name ?? "—"} onChange={load} />
             {b.status === "completed" && <ReviewForm booking={b} existing={reviews.get(b.id)} onSaved={load} />}
           </div>
         ))}

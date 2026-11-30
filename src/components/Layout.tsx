@@ -116,8 +116,8 @@ export default function Layout() {
   const unread = (kinds: string[]) => notifications.filter((n) => !n.read_at && kinds.includes(n.kind)).length;
   // what's new on "My sitter profile" (updates from us, the verified badge) vs on the Dashboard (bookings, requests, jobs)
   const sitterBadge = unread(["announcement", "sitter_verified"]);
-  const dashBadge = unread(["booking_accepted", "booking_declined", "booking_completed", "job_application",
-    ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired", "job_declined"] : [])]);
+  const dashBadge = unread(["booking_accepted", "booking_declined", "booking_completed", "job_application", "booking_done_by_sitter",
+    ...(mySitter ? ["booking_new", "booking_cancelled", "job_hired", "job_declined", "booking_done_by_client"] : [])]);
   // one unread "message_new" notification per conversation with unread messages
   const chatBadge = unread(["message_new"]);
   const isAdmin = !!profile?.is_admin;

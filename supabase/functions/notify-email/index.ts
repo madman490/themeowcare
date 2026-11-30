@@ -202,6 +202,38 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         cta: sq ? "Hap bisedën" : "Open conversation",
         link: `${SITE_URL}/messages/${d.conversation_id}`,
       };
+    case "booking_done_by_sitter":
+      return {
+        subject: sq ? `${d.sitter_name} e shënoi rezervimin si të përfunduar` : `${d.sitter_name} marked your booking as completed`,
+        lines: [
+          sq ? `${d.sitter_name} e shënoi rezervimin për ${dates} si të përfunduar.` : `${d.sitter_name} marked the booking for ${dates} as completed.`,
+          sq ? "Konfirmojeni, ose raportoni një problem nëse nuk ndodhi siç u ra dakord." : "Please confirm it, or report a problem if it didn't happen as agreed.",
+          sq ? `Nëse nuk përgjigjeni, përfundon automatikisht më ${fmtDate(d.auto_complete_on, lang)}.` : `If you don't respond, it completes automatically on ${fmtDate(d.auto_complete_on, lang)}.`,
+        ],
+        cta: sq ? "Hap rezervimet" : "Open bookings",
+        link: `${SITE_URL}/my?tab=bookings`,
+      };
+    case "booking_done_by_client":
+      return {
+        subject: sq ? `${d.client_name} e konfirmoi rezervimin` : `${d.client_name} confirmed the booking`,
+        lines: [
+          sq ? `${d.client_name} e konfirmoi rezervimin për ${dates} si të përfunduar.` : `${d.client_name} confirmed the booking for ${dates} as completed.`,
+          sq ? "Ju lutemi konfirmojeni edhe ju, që rezervimi të mbyllet." : "Please confirm it too, so the booking is closed.",
+        ],
+        cta: sq ? "Hap rezervimet" : "Open bookings",
+        link: `${SITE_URL}/my?tab=bookings`,
+      };
+    case "booking_problem":
+      return {
+        subject: sq ? "U raportua një problem me një rezervim" : "A problem was reported with a booking",
+        lines: [
+          `${d.client_name} → ${d.sitter_name} · ${svc} · ${dates}`,
+          `${sq ? "Arsyeja" : "Reason"}: ${d.reason}`,
+          sq ? "Rezervimi nuk do të përfundojë automatikisht. Vendosni te paneli i adminit." : "The booking won't complete automatically. Decide in the admin panel.",
+        ],
+        cta: sq ? "Hap rezervimet" : "Open bookings",
+        link: `${SITE_URL}/admin?tab=bookings`,
+      };
     case "sitter_verified":
       return {
         subject: sq ? "Profili juaj u verifikua!" : "Your profile is verified!",

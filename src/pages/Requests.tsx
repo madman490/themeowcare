@@ -5,7 +5,7 @@ import { CITIES, fmtStamp, GROOM_SERVICES, lek, normalizePhone, SERVICES, todayI
 import { useI18n } from "../lib/i18n";
 import { channelName, errorMessage, supabase } from "../lib/supabase";
 import type { GroomLocation, GroomService, JobApplication, JobRequest, Rating, Service, Sitter } from "../lib/types";
-import { ApplicationPill, Avatar, ConfirmButton, Empty, JobFacts, JobPill, Stars, Status, Verified } from "../components/ui";
+import { ApplicationPill, Avatar, ConfirmButton, ContactWarning, Empty, JobFacts, JobPill, Stars, Status, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -126,7 +126,7 @@ function NewRequestInner() {
         </label>
         <label className="field full"><span>{t("post.notes")}</span>
           <textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <small>{t("post.notesHint")}</small>
+          <small>{t("post.notesHint")} {t("cw.liability")}</small>
         </label>
         {datesWrong && <div className="full warn">{t("book.badDates")}</div>}
         <button className="btn full" type="button" disabled={busy || !!datesWrong} onClick={submit}>{busy ? t("saving") : t("post.submit")}</button>
@@ -167,6 +167,8 @@ function ChooseForm({ app, onDone }: { app: App; onDone: () => void }) {
   return (
     <div className="book">
       <p className="full muted" style={{ margin: 0 }}>{t("reqs.confirmP")}</p>
+      {/* choosing shares the client's phone with the sitter: the full warning first */}
+      <div className="full"><ContactWarning /></div>
       <label className="field"><span>{t("book.name")}</span>
         <input maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       </label>

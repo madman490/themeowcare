@@ -213,6 +213,7 @@ const terms: Record<Lang, Doc> = {
       ] },
       { h: "11. Përgjegjësia", body: [
         "Platforma ofrohet \"siç është\". Për aq sa lejon ligji shqiptar, The Meowcare nuk mban përgjegjësi për veprimet e Klientëve ose Kujdestarëve, apo për dëme, humbje ose lëndime të kafshëve apo të pronës që lidhen me kujdesin, përveç kur shkaktohen nga pakujdesia jonë e rëndë. Kjo nuk kufizon të drejtat që keni si konsumator sipas ligjit.",
+        "Të dhënat e kontaktit ndahen vetëm pasi një rezervim pranohet. Çdo kontakt, marrëveshje apo pagesë që Klientët dhe Kujdestarët bëjnë jashtë The Meowcare (p.sh. me telefon ose WhatsApp) është përgjegjësia e tyre: The Meowcare nuk është palë në të, nuk mban përgjegjësi për të dhe nuk mund të ndihmojë me mosmarrëveshje, dëme apo humbje që vijnë prej saj.",
       ] },
       { h: "12. Pezullimi dhe mbyllja e llogarisë", body: [
         `Mund ta fshini llogarinë në çdo kohë te "Llogaria ime", ose duke na shkruar në ${CONTACT_EMAIL}. Mund ta pezullojmë ose mbyllim një llogari që shkel këto kushte; ju njoftojmë me email, me arsyen dhe si të na kontaktoni.`,
@@ -289,6 +290,7 @@ const terms: Record<Lang, Doc> = {
       ] },
       { h: "11. Liability", body: [
         "The platform is provided \"as is\". To the extent Albanian law allows, The Meowcare is not liable for the actions of Clients or Sitters, or for damage, loss or injury to animals or property connected with the care, except where caused by our gross negligence. This does not limit your rights as a consumer under the law.",
+        "Contact details are shared only once a booking is accepted. Any contact, arrangement or payment that Clients and Sitters make outside The Meowcare (for example by phone or WhatsApp) is their own responsibility: The Meowcare is not a party to it, is not responsible for it, and cannot help with disputes, damage or loss that come from it.",
       ] },
       { h: "12. Suspension and closing your account", body: [
         `You can delete your account at any time under "My account", or by writing to ${CONTACT_EMAIL}. We may suspend or close an account that breaks these terms; we tell you by email, with the reason and how to contact us.`,

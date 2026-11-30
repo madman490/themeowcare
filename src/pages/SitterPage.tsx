@@ -278,6 +278,7 @@ export default function SitterPage() {
         <BookingForm sitter={sitter} blocked={blocked} />
         {/* contact details are shared only once the sitter accepts a booking */}
         <p className="wa-row" style={{ margin: 0 }}>{t("book.contactAfter")}</p>
+        <p className="muted" style={{ margin: 0, fontSize: ".85rem", textAlign: "center" }}>{t("cw.liability")}</p>
       </div>
 
       <div className="card-block">

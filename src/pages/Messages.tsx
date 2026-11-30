@@ -5,7 +5,7 @@ import { locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { CHAT_BUCKET, CHAT_MAX_BYTES, channelName, errorMessage, supabase } from "../lib/supabase";
 import type { ChatMessage, Conversation, Lang } from "../lib/types";
-import { Avatar, ConfirmButton, Empty, Status } from "../components/ui";
+import { Avatar, ConfirmButton, ContactWarning, Empty, Status } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -180,6 +180,8 @@ function Thread({ id, onChange }: { id: string; onChange: () => void }) {
 
       {!participant && <div className="notice chat-note">{t("chat.adminView", { client: info.client_name || "—", sitter: info.sitter_name })}</div>}
       {participant && !info.contact_allowed && <div className="note chat-note">{t("chat.hiddenNote")}</div>}
+      {/* once a booking is accepted numbers can be shared here, so remind both sides how to stay safe */}
+      {participant && info.contact_allowed && <div className="chat-note"><ContactWarning compact /></div>}
       {reporting && (
         <div className="book chat-note">
           <label className="field full"><span>{t("chat.reportReason")}</span>
