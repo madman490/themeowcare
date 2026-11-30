@@ -1,10 +1,13 @@
-import type { Lang, Service, Sitter } from "./types";
+import type { GroomService, Lang, SitService, Sitter } from "./types";
 
 export const CITIES = [
   "Tiranë", "Durrës", "Vlorë", "Shkodër", "Elbasan", "Korçë", "Fier", "Berat",
   "Sarandë", "Lushnjë", "Kavajë", "Pogradec", "Gjirokastër", "Lezhë", "Kamëz",
 ] as const;
-export const SERVICES: Service[] = ["short", "long", "night"];
+/** Cat sitting services, in display order. */
+export const SERVICES: SitService[] = ["short", "long", "night"];
+/** Grooming services, in display order. */
+export const GROOM_SERVICES: GroomService[] = ["groom_full", "groom_bath", "groom_cut", "groom_nails", "groom_ears", "groom_brush"];
 export const SKILLS = ["pills", "drops", "injections", "fluids"] as const;
 export const SPOKEN = ["sq", "en", "it", "el", "de"] as const;
 /** Monday-first display order; values are JavaScript/Postgres day numbers (0 = Sunday). */
@@ -12,7 +15,7 @@ export const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 export const lek = (n: number) => `${Math.round(n).toLocaleString("en-US")} L`;
 
-export function priceOf(s: Sitter, service: Service): number | null {
+export function priceOf(s: Sitter, service: SitService): number | null {
   return service === "short" ? s.price_short : service === "long" ? s.price_long : s.price_night;
 }
 
@@ -59,7 +62,7 @@ export function unavailableDates(s: Pick<Sitter, "weekdays">, blocked: Set<strin
 }
 
 /** Same formula the database uses, so the estimate shown always matches what is saved. */
-export function estimate(s: Sitter, service: Service, a: string, b: string, cats: number, visits: number, meds: boolean) {
+export function estimate(s: Sitter, service: SitService, a: string, b: string, cats: number, visits: number, meds: boolean) {
   const price = priceOf(s, service);
   if (price == null || !a || !b || b < a) return null;
   const days = datesBetween(a, b).length;
@@ -75,3 +78,26 @@ export function avatarColor(id: string) {
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
+
+// ---- grooming ----
+/** Lowest grooming price this provider offers, or null if they don't groom. */
+export function lowestGroomPrice(s: Sitter): number | null {
+  if (!s.offers_grooming || !s.grooming) return null;
+  const all = Object.values(s.grooming).filter((x): x is number => typeof x === "number");
+  return all.length ? Math.min(...all) : null;
+}
+
+/** Same formula the database uses for grooming: the chosen services' prices, per cat. */
+export function groomEstimate(s: Sitter, services: GroomService[], cats: number): number | null {
+  if (!services.length || !s.grooming) return null;
+  let sum = 0;
+  for (const k of services) {
+    const p = s.grooming[k];
+    if (p == null) return null;
+    sum += p;
+  }
+  return sum * Math.max(1, cats);
+}
+
+/** "14:30:00" -> "14:30" */
+export const fmtClock = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");

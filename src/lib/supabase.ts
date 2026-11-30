@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { GroomService } from "./types";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -22,10 +23,10 @@ export const CHAT_MAX_BYTES = 50 * 1024 * 1024;
 export const SITTER_COLUMNS =
   "id, display_name, tagline, bio, city, areas, years_experience, max_cats, languages, skills, has_own_cats, " +
   "works_holidays, is_listed, price_short, price_long, price_night, price_meds, extra_cat_price, weekdays, " +
-  "verified, photo_path, created_at, updated_at";
+  "verified, photo_path, created_at, updated_at, offers_sitting, offers_grooming, groom_at_home, groom_at_place, groom_place_area";
 export const BOOKING_COLUMNS =
   "id, client_id, sitter_id, service, start_date, end_date, cats, visits_per_day, medication, client_name, " +
-  "notes, estimated_total, status, request_id, created_at, updated_at";
+  "notes, estimated_total, status, request_id, created_at, updated_at, appointment_time, grooming_services, location";
 
 /** WhatsApp numbers of these sitters that the viewer may see (themselves, admin, or an accepted booking). */
 export async function sitterContacts(ids: string[]): Promise<Map<string, string>> {
@@ -59,4 +60,15 @@ export function errorMessage(e: unknown): string {
     return (e as { message: string }).message;
   }
   return String(e);
+}
+
+/** Grooming prices for these providers (public), as provider id -> { service: price }. */
+export async function groomingPrices(ids: string[]): Promise<Map<string, Partial<Record<GroomService, number>>>> {
+  const out = new Map<string, Partial<Record<GroomService, number>>>();
+  if (!ids.length) return out;
+  const { data } = await supabase.from("provider_services").select("sitter_id, service, price").in("sitter_id", ids);
+  for (const r of (data as { sitter_id: string; service: GroomService; price: number }[]) ?? []) {
+    out.set(r.sitter_id, { ...(out.get(r.sitter_id) ?? {}), [r.service]: r.price });
+  }
+  return out;
 }

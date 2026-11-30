@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { fmtDay, fmtStamp, lek, normalizePhone } from "../lib/format";
+import { fmtClock, fmtDay, fmtStamp, lek, normalizePhone } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, errorMessage, PHOTO_BUCKET, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
 import type { AdminAccount, Announcement, Booking, BookingStatus, ChatReport, JobRequest, Lang, Profile, Review, Sitter } from "../lib/types";
@@ -13,6 +13,12 @@ type Msg = { ok: boolean; text: string } | null;
 type Tab = "overview" | "accounts" | "bookings" | "jobs" | "chats" | "reviews" | "news";
 const TABS: Tab[] = ["overview", "accounts", "bookings", "jobs", "chats", "reviews", "news"];
 const STATUSES: BookingStatus[] = ["pending", "accepted", "declined", "cancelled", "completed"];
+
+/** "3 Dec → 5 Dec" for sitting, "3 Dec, 10:00" for a grooming appointment. */
+const whenText = (x: { service: string; start_date: string; end_date: string; appointment_time: string | null }, lang: Lang) =>
+  x.service === "grooming"
+    ? `${fmtDay(x.start_date, lang)}${x.appointment_time ? `, ${fmtClock(x.appointment_time)}` : ""}`
+    : `${fmtDay(x.start_date, lang)} → ${fmtDay(x.end_date, lang)}`;
 
 // ================================================================== overview
 function Overview({ go }: { go: (tab: Tab) => void }) {
@@ -312,7 +318,7 @@ function Bookings() {
         <div className="row" key={b.id}>
           <div>
             <strong>{b.client_name}</strong> → {b.sitter?.display_name ?? "—"} {b.request_id && <span className="chip">{t("adm.fromJob")}</span>}
-            <div className="muted adm-meta">{t(`svc.${b.service}`)} · {fmtDay(b.start_date, lang)} → {fmtDay(b.end_date, lang)} · {b.cats} 🐈 · {lek(b.estimated_total)}</div>
+            <div className="muted adm-meta">{t(`svc.${b.service}`)} · {whenText(b, lang)} · {b.cats} 🐈 · {lek(b.estimated_total)}</div>
             <div className="muted adm-meta">{t("req.received")} {fmtStamp(b.created_at, lang)}</div>
           </div>
           <div className="actions">
@@ -357,7 +363,7 @@ function Jobs() {
         <div className="row" key={r.id}>
           <div>
             <strong>{t(`svc.${r.service}`)} · {r.city}{r.area ? ` · ${r.area}` : ""}</strong>
-            <div className="muted adm-meta">{r.client_first_name || "—"} · {fmtDay(r.start_date, lang)} → {fmtDay(r.end_date, lang)} · {r.cats} 🐈{r.budget != null ? ` · ${lek(r.budget)}` : ""}</div>
+            <div className="muted adm-meta">{r.client_first_name || "—"} · {whenText(r, lang)} · {r.cats} 🐈{r.budget != null ? ` · ${lek(r.budget)}` : ""}</div>
             <div className="muted adm-meta">{t("reqs.posted")} {fmtStamp(r.created_at, lang)} · {t("reqs.apps")}: {r.applications.length}</div>
             {r.notes && <div className="adm-meta" style={{ whiteSpace: "pre-line" }}>{r.notes}</div>}
           </div>

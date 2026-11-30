@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { channelName, SITTER_COLUMNS, sitterContacts, supabase } from "./supabase";
+import { channelName, groomingPrices, SITTER_COLUMNS, sitterContacts, supabase } from "./supabase";
 import type { AppNotification, Profile, Sitter } from "./types";
 
 interface AuthState {
@@ -52,7 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await supabase.from("sitters").select(SITTER_COLUMNS).eq("id", userId).maybeSingle();
     // their own WhatsApp number, for the profile form
     const whatsapp = data ? (await sitterContacts([userId])).get(userId) : undefined;
-    setMySitter(data ? ({ ...(data as unknown as Sitter), whatsapp }) : null);
+    const grooming = data ? (await groomingPrices([userId])).get(userId) ?? {} : undefined;
+    setMySitter(data ? ({ ...(data as unknown as Sitter), whatsapp, grooming }) : null);
     setSitterFor(userId);
   }, [userId]);
 

@@ -1,5 +1,11 @@
 export type Lang = "sq" | "en";
-export type Service = "short" | "long" | "night";
+/** Cat sitting services (priced on the provider profile). */
+export type SitService = "short" | "long" | "night";
+/** Everything a booking or job request can be for. */
+export type Service = SitService | "grooming";
+/** Grooming services, each priced by the groomer (provider_services table). */
+export type GroomService = "groom_full" | "groom_bath" | "groom_cut" | "groom_nails" | "groom_ears" | "groom_brush";
+export type GroomLocation = "client_home" | "provider_place";
 export type BookingStatus = "pending" | "accepted" | "declined" | "cancelled" | "completed";
 export type Skill = "pills" | "drops" | "injections" | "fluids";
 export type SpokenLanguage = "sq" | "en" | "it" | "el" | "de";
@@ -40,6 +46,13 @@ export interface Sitter {
   weekdays: number[];
   verified: boolean;
   photo_path: string | null;
+  offers_sitting: boolean;
+  offers_grooming: boolean;
+  groom_at_home: boolean;
+  groom_at_place: boolean;
+  groom_place_area: string;
+  /** grooming prices, loaded from provider_services where needed */
+  grooming?: Partial<Record<GroomService, number>>;
   created_at: string;
   updated_at: string;
 }
@@ -67,6 +80,9 @@ export interface Booking {
   estimated_total: number;
   status: BookingStatus;
   request_id: string | null;
+  appointment_time: string | null;
+  grooming_services: GroomService[];
+  location: GroomLocation | null;
   created_at: string;
   updated_at: string;
 }
@@ -89,6 +105,9 @@ export interface JobRequest {
   budget: number | null;
   notes: string;
   status: JobStatus;
+  appointment_time: string | null;
+  grooming_services: GroomService[];
+  location_pref: GroomLocation | "either";
   created_at: string;
   updated_at: string;
 }

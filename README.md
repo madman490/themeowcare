@@ -1,6 +1,8 @@
 # The Meowcare
 
 Cats-only sitter marketplace for Albania, part of the [The Meowtel](https://themeowtel.al) family.
+Providers can offer cat sitting, cat grooming or both (grooming: a price per grooming service, at the client's home and/or
+their own place; booked as one appointment with a date and time — see `20261130000000_grooming.sql`).
 Clients find and book sitters, or post a job request that sitters apply to; sitters manage their profile, prices, availability and bookings and browse open jobs; admins verify sitters and send updates.
 
 **Stack:** React + TypeScript (Vite) on the front end, [Supabase](https://supabase.com) for accounts, database, photo storage and email notifications (delivered through [ZeptoMail](https://www.zoho.com/zeptomail/) from the `themeowtel.al` domain).

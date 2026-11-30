@@ -35,8 +35,8 @@ const esc = (v: unknown) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const SERVICE: Record<Lang, Record<string, string>> = {
-  sq: { short: "Vizitë e shkurtër (30 min)", long: "Vizitë e gjatë (60 min)", night: "Qëndrim nate" },
-  en: { short: "Short visit (30 min)", long: "Long visit (60 min)", night: "Overnight stay" },
+  sq: { short: "Vizitë e shkurtër (30 min)", long: "Vizitë e gjatë (60 min)", night: "Qëndrim nate", grooming: "Grooming për macen" },
+  en: { short: "Short visit (30 min)", long: "Long visit (60 min)", night: "Overnight stay", grooming: "Cat grooming" },
 };
 
 function fmtDate(iso: unknown, lang: Lang) {
@@ -46,7 +46,8 @@ function fmtDate(iso: unknown, lang: Lang) {
 
 function render(n: NotificationRow, lang: Lang): { subject: string; lines: string[]; cta: string; link: string } {
   const d = n.data;
-  const dates = `${fmtDate(d.start_date, lang)} → ${fmtDate(d.end_date, lang)}`;
+  // grooming is one appointment, so a single date; sitting is a range
+  const dates = d.start_date && d.start_date === d.end_date ? fmtDate(d.start_date, lang) : `${fmtDate(d.start_date, lang)} → ${fmtDate(d.end_date, lang)}`;
   const svc = SERVICE[lang][String(d.service)] ?? "";
   const total = d.estimated_total != null ? `${Number(d.estimated_total).toLocaleString("en-US")} L` : "";
   const sq = lang === "sq";

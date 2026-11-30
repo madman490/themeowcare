@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { CITIES, fmtStamp, lek, normalizePhone, SERVICES, todayISO } from "../lib/format";
+import { CITIES, fmtStamp, GROOM_SERVICES, lek, normalizePhone, SERVICES, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { channelName, errorMessage, supabase } from "../lib/supabase";
-import type { JobApplication, JobRequest, Rating, Service, Sitter } from "../lib/types";
+import type { GroomLocation, GroomService, JobApplication, JobRequest, Rating, Service, Sitter } from "../lib/types";
 import { ApplicationPill, Avatar, ConfirmButton, Empty, JobFacts, JobPill, Stars, Status, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
@@ -26,22 +26,28 @@ function NewRequestInner() {
   const [cats, setCats] = useState(1);
   const [visits, setVisits] = useState(1);
   const [meds, setMeds] = useState(false);
+  const [time, setTime] = useState("10:00");
+  const [groom, setGroom] = useState<Set<GroomService>>(new Set());
+  const [where, setWhere] = useState<GroomLocation | "either">("either");
   const [budget, setBudget] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
-  const datesWrong = from && to && (to < from || (service === "night" && to === from));
+  const grooming = service === "grooming";
+  // grooming is one appointment (a date and a time); sitting is a range of dates
+  const datesWrong = !grooming && from && to && (to < from || (service === "night" && to === from));
 
   async function submit() {
     if (!city) return setMsg({ ok: false, text: t("post.needCity") });
-    if (!from || !to) return setMsg({ ok: false, text: t("post.needDates") });
+    if (!from || (!grooming && !to)) return setMsg({ ok: false, text: t("post.needDates") });
+    if (grooming && (!time || !groom.size)) return setMsg({ ok: false, text: t("book.pickGroom") });
     setBusy(true);
     setMsg(null);
     const b = Math.round(Number(budget));
-    const { error } = await supabase.from("job_requests").insert({
-      client_id: userId, service, city, area: area.trim(), start_date: from, end_date: to, cats,
-      visits_per_day: service === "night" ? 0 : visits, medication: meds, budget: b >= 100 ? b : null, notes: notes.trim(),
-    });
+    const common = { client_id: userId, service, city, area: area.trim(), start_date: from, cats, budget: b >= 100 ? b : null, notes: notes.trim() };
+    const { error } = await supabase.from("job_requests").insert(grooming
+      ? { ...common, end_date: from, appointment_time: time, grooming_services: [...groom], location_pref: where, visits_per_day: 0 }
+      : { ...common, end_date: to, visits_per_day: service === "night" ? 0 : visits, medication: meds });
     setBusy(false);
     if (error) return setMsg({ ok: false, text: errorMessage(error) });
     navigate("/my?tab=requests");
@@ -54,9 +60,10 @@ function NewRequestInner() {
       <p className="muted">{t("post.lead")}</p>
       <div className="spacer" style={{ height: 16 }} />
       <div className="book">
-        <label className="field full"><span>{t("book.service")}</span>
+        <label className="field full"><span>{t("book.what")}</span>
           <select value={service} onChange={(e) => setService(e.target.value as Service)}>
             {SERVICES.map((k) => <option key={k} value={k}>{t(`svc.${k}`)}</option>)}
+            <option value="grooming">{t("cat.grooming")}</option>
           </select>
         </label>
         <label className="field"><span>{t("f.city")}</span>
@@ -68,23 +75,51 @@ function NewRequestInner() {
         <label className="field"><span>{t("post.area")}</span>
           <input maxLength={80} value={area} onChange={(e) => setArea(e.target.value)} />
         </label>
-        <label className="field"><span>{t("book.from")}</span>
-          <input type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="field"><span>{t("book.to")}</span>
-          <input type="date" min={from || today} value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
+        {grooming ? <>
+          <label className="field"><span>{t("book.date")}</span>
+            <input type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="field"><span>{t("book.time")}</span>
+            <input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} />
+          </label>
+          <fieldset className="full">
+            <legend>{t("book.groomServices")}</legend>
+            <div className="checks">
+              {GROOM_SERVICES.map((k) => (
+                <label className="check" key={k}>
+                  <input type="checkbox" checked={groom.has(k)} onChange={() => setGroom((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n; })} />
+                  <span>{t(`gs.${k}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="full">
+            <legend>{t("post.where")}</legend>
+            <div className="checks">
+              {(["client_home", "provider_place", "either"] as const).map((k) => (
+                <label className="check" key={k}><input type="radio" name="p-where" checked={where === k} onChange={() => setWhere(k)} /> <span>{t(`loc.${k}`)}</span></label>
+              ))}
+            </div>
+          </fieldset>
+        </> : <>
+          <label className="field"><span>{t("book.from")}</span>
+            <input type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="field"><span>{t("book.to")}</span>
+            <input type="date" min={from || today} value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </>}
         <label className="field"><span>{t("book.cats")}</span>
           <input type="number" min={1} max={10} value={cats} onChange={(e) => setCats(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} />
         </label>
-        {service !== "night" && (
+        {!grooming && service !== "night" && (
           <label className="field"><span>{t("book.visits")}</span>
             <select value={visits} onChange={(e) => setVisits(Number(e.target.value))}>
               <option value={1}>1</option><option value={2}>2</option>
             </select>
           </label>
         )}
-        <label className="check full"><input type="checkbox" checked={meds} onChange={(e) => setMeds(e.target.checked)} /> <span>{t("book.meds")}</span></label>
+        {!grooming && <label className="check full"><input type="checkbox" checked={meds} onChange={(e) => setMeds(e.target.checked)} /> <span>{t("book.meds")}</span></label>}
         <label className="field full"><span>{t("post.budget")}</span>
           <input type="number" min={100} step={100} inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value)} />
           <small>{t("post.budgetHint")}</small>

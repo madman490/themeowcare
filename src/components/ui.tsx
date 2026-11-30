@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { avatarColor, fmtDay, lek, lowestPrice, priceOf } from "../lib/format";
+import { avatarColor, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { photoUrl } from "../lib/supabase";
-import type { AppNotification, ApplicationStatus, BookingStatus, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
+import type { AppNotification, ApplicationStatus, BookingStatus, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
 
 export function Avatar({ sitter, large }: { sitter: Pick<Sitter, "id" | "display_name" | "photo_path">; large?: boolean }) {
   const url = photoUrl(sitter.photo_path);
@@ -39,8 +39,12 @@ export function Verified({ long }: { long?: boolean }) {
 
 export function SitterCard({ sitter, rating, service }: { sitter: Sitter; rating?: Rating; service?: Service | "" }) {
   const { t } = useI18n();
-  const price = service ? priceOf(sitter, service) : lowestPrice(sitter);
-  const offered = (["short", "long", "night"] as Service[]).filter((k) => priceOf(sitter, k) != null);
+  const sitLowest = sitter.offers_sitting ? lowestPrice(sitter) : null;
+  const groomLowest = lowestGroomPrice(sitter);
+  // the "from" price follows the chosen filter; with none, sitting first (per visit), else grooming (per service)
+  const unit: Service | "visit" = service || (sitLowest != null ? "visit" : "grooming");
+  const price = unit === "grooming" ? groomLowest : unit === "visit" ? sitLowest : priceOf(sitter, unit);
+  const offered = sitter.offers_sitting ? SERVICES.filter((k) => priceOf(sitter, k) != null) : [];
   return (
     <Link to={`/sitter/${sitter.id}`} className="sitter sitter-link">
       <div className="sitter-head">
@@ -55,13 +59,14 @@ export function SitterCard({ sitter, rating, service }: { sitter: Sitter; rating
       <Stars rating={rating} />
       <div className="chips">
         {offered.map((k) => <span key={k} className="chip">{t(`svcShort.${k}`)}</span>)}
-        {sitter.price_meds != null && <span className="chip">{t("svcShort.meds")}</span>}
+        {sitter.offers_sitting && sitter.price_meds != null && <span className="chip">{t("svcShort.meds")}</span>}
+        {groomLowest != null && <span className="chip skill">{t("svcShort.grooming")}</span>}
       </div>
       <div className="from">
         <span className="muted">{t("from")}</span>
         <span>
           <strong>{price != null ? lek(price) : "—"}</strong>{" "}
-          <span className="muted">{service ? t(`unit.${service}`) : t("perVisit")}</span>
+          <span className="muted">{unit === "visit" ? t("perVisit") : t(`unit.${unit}`)}</span>
         </span>
       </div>
     </Link>
@@ -134,16 +139,38 @@ export function ApplicationPill({ status, forClient }: { status: ApplicationStat
   return <span className={`status-pill st-${cls}`}>{t(forClient && status === "accepted" ? "ast.chosen" : `ast.${status}`)}</span>;
 }
 
+type WhenItem = {
+  service: Service; start_date: string; end_date: string; appointment_time: string | null;
+  grooming_services: GroomService[]; location?: GroomLocation | null; location_pref?: GroomLocation | "either";
+};
+
+/** The "when" rows of a booking or job request: a date range for sitting; date, time, services and place for grooming. */
+export function WhenRows({ item }: { item: WhenItem }) {
+  const { t, lang } = useI18n();
+  if (item.service !== "grooming") {
+    return <><dt>{t("trips.dates")}</dt><dd>{fmtDay(item.start_date, lang)} → {fmtDay(item.end_date, lang)}</dd></>;
+  }
+  const where = item.location ?? (item.location_pref && item.location_pref !== "either" ? item.location_pref : null);
+  return (
+    <>
+      <dt>{t("book.date")}</dt><dd>{fmtDay(item.start_date, lang)}{item.appointment_time ? `, ${fmtClock(item.appointment_time)}` : ""}</dd>
+      <dt>{t("req.groomServices")}</dt><dd>{item.grooming_services.map((k) => t(`gs.${k}`)).join(", ") || "—"}</dd>
+      <dt>{t("req.where")}</dt>
+      <dd>{where ? t(`loc.${where}`) : item.location_pref === "either" ? t("loc.either") : t("req.whereAgree")}</dd>
+    </>
+  );
+}
+
 /** The facts of a job request as a definition list (service, dates, cats, ...). */
 export function JobFacts({ job, children }: { job: JobRequest; children?: ReactNode }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   return (
     <dl>
       <dt>{t("book.service")}</dt><dd>{t(`svc.${job.service}`)}</dd>
-      <dt>{t("trips.dates")}</dt><dd>{fmtDay(job.start_date, lang)} → {fmtDay(job.end_date, lang)}</dd>
+      <WhenRows item={job} />
       <dt>{t("f.city")}</dt><dd>{job.city}{job.area ? ` · ${job.area}` : ""}</dd>
       <dt>{t("book.cats")}</dt><dd>{job.cats}</dd>
-      {job.service !== "night" && <><dt>{t("book.visits")}</dt><dd>{job.visits_per_day}</dd></>}
+      {job.service !== "night" && job.service !== "grooming" && <><dt>{t("book.visits")}</dt><dd>{job.visits_per_day}</dd></>}
       {job.medication && <><dt>{t("req.meds")}</dt><dd>{t("yes")}</dd></>}
       {job.budget != null && <><dt>{t("reqs.budget")}</dt><dd>{lek(job.budget)}</dd></>}
       {job.notes && <><dt>{t("req.notes")}</dt><dd>{job.notes}</dd></>}

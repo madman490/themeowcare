@@ -166,9 +166,12 @@ function JobsInner() {
   }, [userId, mySitter, load]);
 
   const mineByRequest = useMemo(() => new Map(applied.map((a) => [a.request_id, a])), [applied]);
+  // only requests for a service this provider offers (they could not apply to the others)
+  const offers = (j: JobRequest) => (j.service === "grooming" ? !!mySitter?.offers_grooming : !!mySitter?.offers_sitting);
   const list = useMemo(
-    () => (jobs ?? []).filter((j) => !mineByRequest.has(j.id) && (!city || j.city === city) && (!service || j.service === service)),
-    [jobs, mineByRequest, city, service],
+    () => (jobs ?? []).filter((j) => !mineByRequest.has(j.id) && offers(j) && (!city || j.city === city) && (!service || j.service === service)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [jobs, mineByRequest, city, service, mySitter?.offers_grooming, mySitter?.offers_sitting],
   );
 
   if (!mySitter) {
@@ -211,7 +214,8 @@ function JobsInner() {
           <label className="field"><span>{t("f.service")}</span>
             <select value={service} onChange={(e) => setService(e.target.value as Service | "")}>
               <option value="">{t("all.services")}</option>
-              {SERVICES.map((k) => <option key={k} value={k}>{t(`svc.${k}`)}</option>)}
+              {mySitter.offers_sitting && SERVICES.map((k) => <option key={k} value={k}>{t(`svc.${k}`)}</option>)}
+              {mySitter.offers_grooming && <option value="grooming">{t("cat.grooming")}</option>}
             </select>
           </label>
         </div>

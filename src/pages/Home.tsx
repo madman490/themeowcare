@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CITIES, lowestPrice, priceOf, SERVICES } from "../lib/format";
+import { CITIES, lowestGroomPrice, lowestPrice, priceOf, SERVICES } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { SITTER_COLUMNS, supabase } from "../lib/supabase";
+import { groomingPrices, SITTER_COLUMNS, supabase } from "../lib/supabase";
 import type { Rating, Service, Sitter } from "../lib/types";
 import { Empty, SitterCard } from "../components/ui";
 
 type Sort = "rating" | "price" | "new";
+
+/** The price a card is compared on: the chosen service, else sitting (per visit), else grooming (per service). */
+function priceFor(s: Sitter, service: Service | ""): number | null {
+  if (service === "grooming") return lowestGroomPrice(s);
+  if (service) return s.offers_sitting ? priceOf(s, service) : null;
+  return (s.offers_sitting ? lowestPrice(s) : null) ?? lowestGroomPrice(s);
+}
 
 function PeekingCat() {
   return (
@@ -40,7 +47,9 @@ export default function Home() {
         supabase.from("sitter_ratings").select("*"),
       ]);
       if (s.error) { setError(true); setSitters([]); return; }
-      setSitters(s.data as unknown as Sitter[]);
+      const list = s.data as unknown as Sitter[];
+      const groom = await groomingPrices(list.filter((x) => x.offers_grooming).map((x) => x.id));
+      setSitters(list.map((x) => ({ ...x, grooming: groom.get(x.id) ?? {} })));
       setRatings(new Map(((r.data as Rating[]) ?? []).map((x) => [x.sitter_id, x])));
     })();
   }, []);
@@ -50,16 +59,16 @@ export default function Home() {
     const max = Number(maxPrice) || 0;
     const out = sitters.filter((s) => {
       if (city && s.city !== city) return false;
-      if (service && priceOf(s, service) == null) return false;
+      if (service && priceFor(s, service) == null) return false;
       if (verifiedOnly && !s.verified) return false;
       if (max) {
-        const p = service ? priceOf(s, service) : lowestPrice(s);
+        const p = priceFor(s, service);
         if (p == null || p > max) return false;
       }
       return true;
     });
     return out.sort((a, b) => {
-      if (sort === "price") return (lowestPrice(a) ?? 1e9) - (lowestPrice(b) ?? 1e9);
+      if (sort === "price") return (priceFor(a, service) ?? 1e9) - (priceFor(b, service) ?? 1e9);
       if (sort === "new") return b.created_at.localeCompare(a.created_at);
       const ra = ratings.get(a.id), rb = ratings.get(b.id);
       return Number(b.verified) - Number(a.verified)
@@ -97,6 +106,7 @@ export default function Home() {
                 <select id="flt-service" value={service} onChange={(e) => setService(e.target.value as Service | "")}>
                   <option value="">{t("all.services")}</option>
                   {SERVICES.map((k) => <option key={k} value={k}>{t(`svc.${k}`)}</option>)}
+                  <option value="grooming">{t("f.anyGrooming")}</option>
                 </select>
               </label>
               <label className="field"><span>{t("f.maxPrice")}</span>

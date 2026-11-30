@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { fmtDay, lek } from "../lib/format";
+import { lek } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, errorMessage, sitterContacts, supabase } from "../lib/supabase";
 import type { Booking, Review, Sitter } from "../lib/types";
-import { Avatar, ConfirmButton, Empty, Status, StatusPill } from "../components/ui";
+import { Avatar, ConfirmButton, Empty, Status, StatusPill, WhenRows } from "../components/ui";
 
 type Row = Booking & { sitter: Pick<Sitter, "id" | "display_name" | "whatsapp" | "photo_path"> | null };
 
@@ -50,7 +50,7 @@ function ReviewForm({ booking, existing, onSaved }: { booking: Row; existing?: R
 
 /** `extra`: shown under a sitter's own bookings, so it has a small heading and disappears when empty. */
 function BookingsInner({ extra }: { extra?: boolean }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { userId, notifications, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => { markKindsRead(["booking_accepted", "booking_declined", "booking_completed"]); }, [markKindsRead]);
@@ -102,7 +102,7 @@ function BookingsInner({ extra }: { extra?: boolean }) {
             </div>
             <dl>
               <dt>{t("book.service")}</dt><dd>{t(`svc.${b.service}`)}</dd>
-              <dt>{t("trips.dates")}</dt><dd>{fmtDay(b.start_date, lang)} → {fmtDay(b.end_date, lang)}</dd>
+              <WhenRows item={b} />
               <dt>{t("book.cats")}</dt><dd>{b.cats}</dd>
               <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
             </dl>

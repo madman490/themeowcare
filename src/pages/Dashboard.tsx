@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { CITIES, datesBetween, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
+import { CITIES, datesBetween, GROOM_SERVICES, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, bookingPhones, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
-import type { Announcement, Booking, BookingStatus, Sitter, Skill, SpokenLanguage } from "../lib/types";
-import { Avatar, Empty, Status, StatusPill, Verified } from "../components/ui";
+import type { Announcement, Booking, BookingStatus, GroomService, Sitter, Skill, SpokenLanguage } from "../lib/types";
+import { Avatar, Empty, Status, StatusPill, Verified, WhenRows } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
 type Tab = "avail" | "profile" | "news";
@@ -50,9 +50,9 @@ export function Inbox() {
           <div className="req-head"><strong className="sitter-name">{b.client_name}</strong><StatusPill status={b.status} /></div>
           <dl>
             <dt>{t("book.service")}</dt><dd>{t(`svc.${b.service}`)}</dd>
-            <dt>{t("trips.dates")}</dt><dd>{fmtDay(b.start_date, lang)} → {fmtDay(b.end_date, lang)}</dd>
+            <WhenRows item={b} />
             <dt>{t("book.cats")}</dt><dd>{b.cats}</dd>
-            {b.service !== "night" && <><dt>{t("book.visits")}</dt><dd>{b.visits_per_day}</dd></>}
+            {b.service !== "night" && b.service !== "grooming" && <><dt>{t("book.visits")}</dt><dd>{b.visits_per_day}</dd></>}
             {b.medication && <><dt>{t("req.meds")}</dt><dd>{t("yes")}</dd></>}
             <dt>{t("req.phone")}</dt><dd>{b.client_phone ? `+${b.client_phone}` : <span className="muted">{t("req.phoneAfter")}</span>}</dd>
             <dt>{t("book.est")}</dt><dd>{lek(b.estimated_total)}</dd>
@@ -188,6 +188,8 @@ export function Availability({ sitter }: { sitter: Sitter }) {
 const priceKeys = ["short", "long", "night", "meds"] as const;
 const priceField = { short: "price_short", long: "price_long", night: "price_night", meds: "price_meds" } as const;
 const defaults = { short: 1000, long: 1600, night: 3500, meds: 200 };
+// suggested starting prices for grooming (Lek, per cat); groomers change them
+const groomDefaults: Record<GroomService, number> = { groom_full: 3500, groom_bath: 2000, groom_cut: 3000, groom_nails: 600, groom_ears: 600, groom_brush: 1200 };
 
 /** The sitter profile form. `ownerId` lets an admin edit someone else's profile (defaults to the signed-in sitter). */
 export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | null; onSaved: () => void; ownerId?: string }) {
@@ -209,7 +211,17 @@ export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | 
     has_own_cats: existing?.has_own_cats ?? false,
     works_holidays: existing?.works_holidays ?? false,
     is_listed: existing?.is_listed ?? true,
+    offers_sitting: existing?.offers_sitting ?? true,
+    offers_grooming: existing?.offers_grooming ?? false,
+    groom_at_home: existing?.groom_at_home ?? true,
+    groom_at_place: existing?.groom_at_place ?? false,
+    groom_place_area: existing?.groom_place_area ?? "",
   }));
+  // grooming prices: one per grooming service the provider ticks
+  const [groom, setGroom] = useState(() => Object.fromEntries(GROOM_SERVICES.map((k) => {
+    const v = existing?.grooming?.[k];
+    return [k, { on: v != null, value: String(v ?? groomDefaults[k]) }];
+  })) as Record<GroomService, { on: boolean; value: string }>);
   const [prices, setPrices] = useState(() => Object.fromEntries(priceKeys.map((k) => {
     const v = existing?.[priceField[k]];
     return [k, { on: existing ? v != null : k !== "meds", value: String(v ?? defaults[k]) }];
@@ -244,7 +256,12 @@ export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | 
     if (!f.display_name.trim()) return setMsg({ ok: false, text: t("j.errName") });
     if (!wa) return setMsg({ ok: false, text: t("j.errWa") });
     const p = (k: (typeof priceKeys)[number]) => (prices[k].on && Number(prices[k].value) > 0 ? Math.round(Number(prices[k].value)) : null);
-    if (p("short") == null && p("long") == null && p("night") == null) return setMsg({ ok: false, text: t("j.errSvc") });
+    const groomRows = GROOM_SERVICES.filter((k) => groom[k].on && Number(groom[k].value) >= 100)
+      .map((k) => ({ sitter_id: userId, service: k, price: Math.round(Number(groom[k].value)) }));
+    if (!f.offers_sitting && !f.offers_grooming) return setMsg({ ok: false, text: t("j.errNoService") });
+    if (f.offers_sitting && p("short") == null && p("long") == null && p("night") == null) return setMsg({ ok: false, text: t("j.errSvc") });
+    if (f.offers_grooming && !groomRows.length) return setMsg({ ok: false, text: t("j.errGroom") });
+    if (f.offers_grooming && !f.groom_at_home && !f.groom_at_place) return setMsg({ ok: false, text: t("j.errGroomWhere") });
     setBusy(true); setMsg(null);
     const row = {
       id: userId, display_name: f.display_name.trim(), whatsapp: wa, city: f.city, areas: f.areas.trim(), tagline: f.tagline.trim(),
@@ -252,13 +269,24 @@ export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | 
       extra_cat_price: Number(f.extra_cat_price) || 0, languages: [...f.languages], skills: [...f.skills],
       has_own_cats: f.has_own_cats, works_holidays: f.works_holidays, is_listed: f.is_listed,
       price_short: p("short"), price_long: p("long"), price_night: p("night"), price_meds: p("meds"), photo_path: photo,
+      offers_sitting: f.offers_sitting, offers_grooming: f.offers_grooming,
+      groom_at_home: f.offers_grooming && f.groom_at_home, groom_at_place: f.offers_grooming && f.groom_at_place,
+      groom_place_area: f.offers_grooming && f.groom_at_place ? f.groom_place_area.trim() : "",
     };
     // an existing profile is updated (that's what lets an admin save someone else's); a new one is created
     const { error } = existing
       ? await supabase.from("sitters").update({ ...row, id: undefined }).eq("id", userId!)
       : await supabase.from("sitters").upsert(row);
+    // grooming prices live in their own table: keep the ticked ones, remove the rest
+    let groomError = null;
+    if (!error) {
+      const keep = f.offers_grooming ? groomRows : [];
+      const drop = GROOM_SERVICES.filter((k) => !keep.some((r) => r.service === k));
+      if (keep.length) groomError = (await supabase.from("provider_services").upsert(keep, { onConflict: "sitter_id,service" })).error;
+      if (!groomError && drop.length) groomError = (await supabase.from("provider_services").delete().eq("sitter_id", userId!).in("service", drop)).error;
+    }
     setBusy(false);
-    if (error) return setMsg({ ok: false, text: errorMessage(error) });
+    if (error || groomError) return setMsg({ ok: false, text: errorMessage(error ?? groomError) });
     setMsg({ ok: true, text: t("j.saved") });
     onSaved();
   }
@@ -291,7 +319,38 @@ export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | 
       <label className="field"><span>{t("j.years")}</span><input id="j-years" type="number" min={0} max={60} value={f.years_experience} onChange={(e) => set("years_experience", e.target.value)} /></label>
       <label className="field"><span>{t("j.maxCats")}</span><input id="j-maxcats" type="number" min={1} max={10} value={f.max_cats} onChange={(e) => set("max_cats", e.target.value)} /></label>
       <fieldset className="full">
-        <legend>{t("j.services")}</legend>
+        <legend>{t("j.offer")}</legend>
+        <div className="checks">
+          <label className="check"><input type="checkbox" checked={f.offers_sitting} onChange={(e) => set("offers_sitting", e.target.checked)} /> <span>{t("j.offerSitting")}</span></label>
+          <label className="check"><input type="checkbox" checked={f.offers_grooming} onChange={(e) => set("offers_grooming", e.target.checked)} /> <span>{t("j.offerGrooming")}</span></label>
+        </div>
+      </fieldset>
+      {f.offers_grooming && (
+        <fieldset className="full">
+          <legend>{t("j.groomPrices")}</legend>
+          <small className="muted">{t("j.groomPricesHint")}</small>
+          {GROOM_SERVICES.map((k) => (
+            <div className="svc-row" key={k}>
+              <label><input type="checkbox" checked={groom[k].on} onChange={(e) => setGroom((o) => ({ ...o, [k]: { ...o[k], on: e.target.checked } }))} /> <span>{t(`gs.${k}`)}</span></label>
+              <input type="number" min={100} step={100} inputMode="numeric" aria-label={t(`gs.${k}`)} disabled={!groom[k].on} value={groom[k].value}
+                onChange={(e) => setGroom((o) => ({ ...o, [k]: { ...o[k], value: e.target.value } }))} />
+            </div>
+          ))}
+          <div style={{ marginTop: 10 }}><strong>{t("j.groomWhere")}</strong></div>
+          <div className="checks">
+            <label className="check"><input type="checkbox" checked={f.groom_at_home} onChange={(e) => set("groom_at_home", e.target.checked)} /> <span>{t("j.groomAtHome")}</span></label>
+            <label className="check"><input type="checkbox" checked={f.groom_at_place} onChange={(e) => set("groom_at_place", e.target.checked)} /> <span>{t("j.groomAtPlace")}</span></label>
+          </div>
+          {f.groom_at_place && (
+            <label className="field" style={{ marginTop: 8 }}><span>{t("j.groomArea")}</span>
+              <input maxLength={80} value={f.groom_place_area} onChange={(e) => set("groom_place_area", e.target.value)} />
+              <small>{t("j.groomAreaHint")}</small>
+            </label>
+          )}
+        </fieldset>
+      )}
+      {f.offers_sitting && <fieldset className="full">
+        <legend>{t("j.sittingPrices")}</legend>
         {priceKeys.map((k) => (
           <div className="svc-row" key={k}>
             <label><input type="checkbox" checked={prices[k].on} onChange={(e) => setPrices((o) => ({ ...o, [k]: { ...o[k], on: e.target.checked } }))} /> <span>{t(`svc.${k}`)}</span></label>
@@ -302,7 +361,7 @@ export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | 
         <div className="svc-row"><span>{t("j.extraCat")}</span>
           <input id="j-extracat" type="number" min={0} step={50} value={f.extra_cat_price} onChange={(e) => set("extra_cat_price", e.target.value)} />
         </div>
-      </fieldset>
+      </fieldset>}
       <fieldset className="full"><legend>{t("j.skills")}</legend>
         <div className="checks">{SKILLS.map((k) => (
           <label className="check" key={k}><input type="checkbox" checked={f.skills.has(k)} onChange={() => toggleIn("skills", k)} /> <span>{t(`skill.${k}`)}</span></label>
