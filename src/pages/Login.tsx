@@ -27,7 +27,6 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [asSitter, setAsSitter] = useState(params.get("sitter") === "1");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -44,7 +43,8 @@ export default function Login() {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) setMsg({ ok: false, text: errorMessage(error) });
     } else {
-      const target = asSitter ? "/dashboard" : next;
+      // just an account: offering services is chosen later ("Offer your services")
+      const target = next;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -82,9 +82,6 @@ export default function Login() {
             value={password} onChange={(e) => setPassword(e.target.value)} />
           {mode === "signup" && <small>{t("auth.passwordHint")}</small>}
         </label>
-        {mode === "signup" && (
-          <label className="check"><input type="checkbox" checked={asSitter} onChange={(e) => setAsSitter(e.target.checked)} /> <span>{t("auth.asSitter")}</span></label>
-        )}
         {mode === "signup" && (
           <p className="muted" style={{ margin: 0, fontSize: ".88rem" }}>
             {t("auth.consentA")}

@@ -2,11 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { addDays, avatarColor, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, photoUrl, supabase } from "../lib/supabase";
-import type { AppNotification, ApplicationStatus, Booking, BookingStatus, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
+import { errorMessage, photoUrl, profilePhotoUrl, supabase } from "../lib/supabase";
+import type { AppNotification, ApplicationStatus, Booking, BookingStatus, ClientPublic, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
 
-export function Avatar({ sitter, large }: { sitter: Pick<Sitter, "id" | "display_name" | "photo_path">; large?: boolean }) {
-  const url = photoUrl(sitter.photo_path);
+/** A round photo or initial. `client`: the photo is a client profile photo (another bucket than sitter photos). */
+export function Avatar({ sitter, large, client }: { sitter: Pick<Sitter, "id" | "display_name" | "photo_path">; large?: boolean; client?: boolean }) {
+  const url = client ? profilePhotoUrl(sitter.photo_path) : photoUrl(sitter.photo_path);
   return (
     <div className={"avatar" + (large ? " lg" : "")} style={{ background: avatarColor(sitter.id) }} aria-hidden="true">
       {url ? <img src={url} alt="" /> : (sitter.display_name.trim()[0] || "?").toUpperCase()}
@@ -37,7 +38,7 @@ export function Verified({ long }: { long?: boolean }) {
   return <span className="verified">{t(long ? "verified.long" : "verified")}</span>;
 }
 
-export function SitterCard({ sitter, rating, service }: { sitter: Sitter; rating?: Rating; service?: Service | "" }) {
+export function SitterCard({ sitter, rating, service, photos }: { sitter: Sitter; rating?: Rating; service?: Service | ""; photos?: number }) {
   const { t } = useI18n();
   const sitLowest = sitter.offers_sitting ? lowestPrice(sitter) : null;
   const groomLowest = lowestGroomPrice(sitter);
@@ -61,6 +62,7 @@ export function SitterCard({ sitter, rating, service }: { sitter: Sitter; rating
         {offered.map((k) => <span key={k} className="chip">{t(`svcShort.${k}`)}</span>)}
         {sitter.offers_sitting && sitter.price_meds != null && <span className="chip">{t("svcShort.meds")}</span>}
         {groomLowest != null && <span className="chip skill">{t("svcShort.grooming")}</span>}
+        {!!photos && <span className="chip">📷 {t("gal.count", { n: photos })}</span>}
       </div>
       <div className="from">
         <span className="muted">{t("from")}</span>
@@ -166,6 +168,20 @@ export function CompletionPanel({ b, side, other, onChange }: {
       )}
       {error && <span className="warn">{error}</span>}
     </div>
+  );
+}
+
+/** A client as sitters see them: photo and first name, linking to their profile. */
+export function ClientBadge({ id, name, client }: { id: string; name: string; client?: ClientPublic }) {
+  const shown = client?.first_name || name || "—";
+  return (
+    <Link to={`/client/${id}`} className="sitter-head sitter-link client-badge">
+      <Avatar sitter={{ id, display_name: shown, photo_path: client?.photo_path ?? null }} client />
+      <div style={{ minWidth: 0 }}>
+        <strong className="sitter-name">{name || shown}</strong>
+        {client?.city && <div className="sitter-loc">{client.city}{client.area ? ` · ${client.area}` : ""}</div>}
+      </div>
+    </Link>
   );
 }
 

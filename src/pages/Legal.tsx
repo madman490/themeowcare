@@ -44,6 +44,7 @@ const privacy: Record<Lang, Doc> = {
       { h: "4. Kush i sheh të dhënat tuaja", body: [
         [
           "Publiku: profili i kujdestarit (pa numrin e WhatsApp) dhe vlerësimet me emrin e parë të autorit.",
+          "Kujdestarët dhe groomer-at (të kyçur): profili i klientit, nëse e plotëson: emri i parë, fotoja, qyteti dhe zona, teksti për veten dhe macet, dhe gjuhët. Kurrë mbiemri, telefoni apo email-i.",
           "Kur një rezervim pranohet: klienti sheh numrin e WhatsApp të kujdestarit dhe kujdestari sheh telefonin e klientit. Para kësaj, asnjëra palë nuk i sheh.",
           "Kujdestari që zgjidhni: të dhënat e rezervimit dhe emri juaj; telefonin tuaj vetëm pasi ta pranojë rezervimin. Kujdestarët e tjerë nuk i shohin.",
           "Mesazhet: klienti dhe kujdestari në bisedë, si dhe administratorët e The Meowcare (për siguri dhe për të shqyrtuar raportimet). Numrat e telefonit, lidhjet e WhatsApp dhe email-et në mesazhe fshihen derisa të pranohet një rezervim.",
@@ -112,6 +113,7 @@ const privacy: Record<Lang, Doc> = {
       { h: "4. Who sees your data", body: [
         [
           "The public: sitter profiles (without the WhatsApp number) and reviews with the author's first name.",
+          "Sitters and groomers (signed in): a client's profile, if they fill it in: first name, photo, city and area, the text about themselves and their cats, and languages. Never the surname, phone or email.",
           "When a booking is accepted: the client sees the sitter's WhatsApp number and the sitter sees the client's phone. Before that, neither side sees them.",
           "The sitter you choose: your booking details and your name; your phone only once they accept the booking. Other sitters cannot see them.",
           "Messages: the client and the sitter in a conversation, and The Meowcare admins (to keep the platform safe and to handle reports). Phone numbers, WhatsApp links and emails in messages are hidden until a booking is accepted.",

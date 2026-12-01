@@ -430,3 +430,28 @@ a.icon-btn { text-decoration: none; }
 .contact-warning ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .contact-reveal { width: 100%; display: grid; gap: 10px; }
 .contact-warning-lead { font-weight: 600; }
+
+/* ===== Client badge (sitter-facing) ===== */
+.client-badge { gap: 10px; }
+.client-badge .avatar { width: 40px; height: 40px; font-size: 1rem; }
+.client-badge:hover .sitter-name { text-decoration: underline; }
+
+/* profile headers: the photo keeps its square size instead of stretching with the text next to it */
+.dlg-head > .avatar { flex: none; }
+.avatar.lg { width: 104px; height: 104px; font-size: 2.4rem; border-radius: 26px; }
+@media (max-width: 480px) { .avatar.lg { width: 84px; height: 84px; border-radius: 22px; } }
+
+/* ===== Work photos ===== */
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.gal-thumb { padding: 0; border: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 1; cursor: zoom-in; background: var(--bg-alt); }
+.gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+.gal-thumb:hover img { transform: scale(1.04); }
+.gal-lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(20, 16, 12, .85); display: grid; place-items: center; padding: 16px; }
+.gal-lightbox figure { margin: 0; max-width: min(900px, 100%); display: grid; gap: 10px; }
+.gal-lightbox img { max-width: 100%; max-height: 75vh; object-fit: contain; border-radius: 16px; justify-self: center; }
+.gal-lightbox figcaption { color: #fffaf2; text-align: center; }
+.gal-edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.gal-edit { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 10px; display: grid; gap: 8px; }
+.gal-edit img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.gal-edit input { border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 10px; font: inherit; background: var(--bg); color: var(--ink); }
+label.btn.is-disabled { opacity: .45; cursor: not-allowed; }

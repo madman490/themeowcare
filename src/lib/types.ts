@@ -233,3 +233,40 @@ export interface AdminAccount {
   bookings_as_client: number;
   bookings_as_sitter: number;
 }
+
+/** A client's own public-profile row (client_profiles). */
+export interface ClientProfile {
+  id: string;
+  photo_path: string | null;
+  city: string | null;
+  area: string;
+  about: string;
+  cats: number | null;
+  cats_about: string;
+  languages: SpokenLanguage[];
+  updated_at: string;
+}
+
+/** What sitters see of a client (client_public): first name and the public fields. */
+export interface ClientPublic {
+  id: string;
+  first_name: string;
+  photo_path: string | null;
+  city: string | null;
+  area: string;
+  about: string;
+  cats: number | null;
+  cats_about: string;
+  languages: SpokenLanguage[];
+  member_since: string;
+}
+
+/** A photo of past work on a provider's profile (provider_photos). */
+export interface ProviderPhoto {
+  id: string;
+  sitter_id: string;
+  path: string;
+  caption: string;
+  service: "sitting" | "grooming" | null;
+  created_at: string;
+}

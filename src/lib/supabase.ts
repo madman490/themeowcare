@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { GroomService } from "./types";
+import type { ClientPublic, GroomService } from "./types";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -72,4 +72,19 @@ export async function groomingPrices(ids: string[]): Promise<Map<string, Partial
     out.set(r.sitter_id, { ...(out.get(r.sitter_id) ?? {}), [r.service]: r.price });
   }
   return out;
+}
+
+/** Public bucket for clients' profile photos; files live under "<user id>/". */
+export const PROFILE_BUCKET = "profile-photos";
+
+export function profilePhotoUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return supabase.storage.from(PROFILE_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Clients' public profiles (first name, photo, city, cats, ...) as id -> profile; only sitters, admins and the client get them. */
+export async function clientPublic(ids: string[]): Promise<Map<string, ClientPublic>> {
+  if (!ids.length) return new Map();
+  const { data } = await supabase.rpc("client_public", { p_ids: [...new Set(ids)] });
+  return new Map(((data as ClientPublic[]) ?? []).map((c) => [c.id, c]));
 }

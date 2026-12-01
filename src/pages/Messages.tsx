@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useAuth } from "../lib/auth";
 import { locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { CHAT_BUCKET, CHAT_MAX_BYTES, channelName, errorMessage, supabase } from "../lib/supabase";
-import type { ChatMessage, Conversation, Lang } from "../lib/types";
+import { CHAT_BUCKET, CHAT_MAX_BYTES, channelName, clientPublic, errorMessage, supabase } from "../lib/supabase";
+import type { ChatMessage, ClientPublic, Conversation, Lang } from "../lib/types";
 import { Avatar, ConfirmButton, ContactWarning, Empty, Status } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
@@ -20,14 +20,14 @@ function fmtTime(iso: string, lang: Lang) {
 }
 
 /** The other person in a conversation, as the viewer sees them (admins see the sitter). */
-function other(c: Conversation, userId: string | null) {
+function other(c: Conversation, userId: string | null, clients?: Map<string, ClientPublic>) {
   return userId === c.sitter_id
-    ? { id: c.client_id, display_name: c.client_name || "—", photo_path: null }
-    : { id: c.sitter_id, display_name: c.sitter_name, photo_path: c.sitter_photo };
+    ? { id: c.client_id, display_name: c.client_name || "—", photo_path: clients?.get(c.client_id)?.photo_path ?? null, isClient: true }
+    : { id: c.sitter_id, display_name: c.sitter_name, photo_path: c.sitter_photo, isClient: false };
 }
 
 // ------------------------------------------------------------------ one conversation
-function Thread({ id, onChange }: { id: string; onChange: () => void }) {
+function Thread({ id, onChange, clients }: { id: string; onChange: () => void; clients: Map<string, ClientPublic> }) {
   const { t, lang } = useI18n();
   const { userId } = useAuth();
   const [info, setInfo] = useState<Conversation | null | undefined>(undefined);
@@ -99,7 +99,7 @@ function Thread({ id, onChange }: { id: string; onChange: () => void }) {
   if (info === null) return <p className="muted chat-pad">{t("chat.notFound")}</p>;
 
   const participant = userId === info.client_id || userId === info.sitter_id;
-  const them = other(info, userId);
+  const them = other(info, userId, clients);
   const blocked = !!info.blocked_by;
   // in the admin view, the sitter's messages sit on the right
   const mine = (m: ChatMessage) => (participant ? m.sender_id === userId : m.sender_id === info.sitter_id);
@@ -162,11 +162,13 @@ function Thread({ id, onChange }: { id: string; onChange: () => void }) {
       <div className="chat-head">
         <Link className="chat-back" to="/messages">{t("chat.back")}</Link>
         <div className="sitter-head">
-          <Avatar sitter={them} />
+          <Avatar sitter={them} client={them.isClient} />
           <div style={{ minWidth: 0 }}>
             {userId === info.client_id
               ? <Link className="sitter-name sitter-link" to={`/sitter/${info.sitter_id}`}>{them.display_name}</Link>
-              : <strong className="sitter-name">{them.display_name}</strong>}
+              : userId === info.sitter_id
+                ? <Link className="sitter-name sitter-link" to={`/client/${info.client_id}`}>{them.display_name}</Link>
+                : <strong className="sitter-name">{them.display_name}</strong>}
           </div>
         </div>
         {participant && (
@@ -260,12 +262,16 @@ function MessagesInner() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [list, setList] = useState<Conversation[] | null>(null);
+  const [clients, setClients] = useState<Map<string, ClientPublic>>(new Map());
   const withId = params.get("with");
 
   const load = useCallback(async () => {
     const { data } = await supabase.rpc("conversation_details", { p_conversation: null });
-    setList((data as Conversation[]) ?? []);
-  }, []);
+    const convs = (data as Conversation[]) ?? [];
+    setList(convs);
+    // a sitter sees their clients with their profile photos
+    setClients(await clientPublic(convs.filter((c) => c.sitter_id === userId).map((c) => c.client_id)));
+  }, [userId]);
 
   // refresh the list when a message notification arrives (covers conversations that aren't open)
   const latest = notifications[0]?.id;
@@ -283,11 +289,11 @@ function MessagesInner() {
           {list == null && <p className="muted chat-pad">{t("loading")}</p>}
           {list?.length === 0 && <Empty title={t("chat.none.t")} text={t("chat.none.p")} />}
           {list?.map((c) => {
-            const them = other(c, userId);
+            const them = other(c, userId, clients);
             const preview = c.last_body || (c.last_has_attachment ? t("chat.photo") : "");
             return (
               <Link key={c.id} to={`/messages/${c.id}`} className={"chat-item" + (c.id === id ? " active" : "") + (c.unread ? " unread" : "")}>
-                <Avatar sitter={them} />
+                <Avatar sitter={them} client={them.isClient} />
                 <div className="chat-item-text">
                   <div className="chat-item-top">
                     <strong>{them.display_name}</strong>
@@ -303,7 +309,7 @@ function MessagesInner() {
           })}
         </aside>
         <section className="chat-thread">
-          {id ? <Thread key={id} id={id} onChange={load} />
+          {id ? <Thread key={id} id={id} onChange={load} clients={clients} />
             : withId && list && !match ? <p className="notice chat-pad">{t("chat.noneWith")}</p>
             : <p className="muted chat-pad">{list?.length ? t("chat.pick") : ""}</p>}
         </section>

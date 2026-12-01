@@ -73,6 +73,8 @@ function AccountMenu({ sitterBadge }: { sitterBadge: number }) {
             ? <Link className="menu-item" to="/my?tab=jobs" onClick={() => setOpen(false)}>{t("nav.myJobs")}</Link>
             : <Link className="menu-item" to="/my?tab=requests" onClick={() => setOpen(false)}>{t("nav.requests")}</Link>}
           <Link className="menu-item" to="/my?tab=bookings" onClick={() => setOpen(false)}>{t("nav.bookings")}</Link>
+          {/* clients edit the public profile sitters see; sitters have theirs under My Profile */}
+          {!mySitter && <Link className="menu-item" to="/profile" onClick={() => setOpen(false)}>{t("nav.profile")}</Link>}
           {mySitter && (
             <Link className="menu-item" to="/dashboard" onClick={() => setOpen(false)}>
               {t("nav.sitterProfile")}

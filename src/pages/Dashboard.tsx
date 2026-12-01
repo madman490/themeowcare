@@ -3,12 +3,13 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { CITIES, datesBetween, GROOM_SERVICES, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { BOOKING_COLUMNS, bookingPhones, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
-import type { Announcement, Booking, BookingStatus, GroomService, Sitter, Skill, SpokenLanguage } from "../lib/types";
-import { Avatar, CompletionPanel, ContactReveal, Empty, Status, StatusPill, Verified, WhenRows } from "../components/ui";
+import { BOOKING_COLUMNS, bookingPhones, clientPublic, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
+import type { Announcement, Booking, BookingStatus, ClientPublic, GroomService, Sitter, Skill, SpokenLanguage } from "../lib/types";
+import { Avatar, ClientBadge, CompletionPanel, ContactReveal, Empty, Status, StatusPill, Verified, WhenRows } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
+import { GalleryEditor } from "../components/Gallery";
 
-type Tab = "avail" | "profile" | "news";
+type Tab = "avail" | "profile" | "gallery" | "news";
 type Msg = { ok: boolean; text: string } | null;
 
 // ------------------------------------------------------------------ bookings inbox
@@ -16,6 +17,7 @@ export function Inbox() {
   const { t, lang } = useI18n();
   const { userId, notifications, markKindsRead } = useAuth();
   const [rows, setRows] = useState<Booking[] | null>(null);
+  const [clients, setClients] = useState<Map<string, ClientPublic>>(new Map());
   const [error, setError] = useState("");
   useEffect(() => { markKindsRead(["booking_new", "booking_cancelled", "job_hired", "booking_done_by_client"]); }, [markKindsRead]);
 
@@ -26,6 +28,7 @@ export function Inbox() {
     // clients' phone numbers: the database only gives them once the sitter has accepted
     const phones = await bookingPhones(list.filter((b) => b.status === "accepted").map((b) => b.id));
     setRows(list.map((b) => ({ ...b, client_phone: phones.get(b.id) })));
+    setClients(await clientPublic(list.map((b) => b.client_id)));
   }, [userId]);
 
   // every new or cancelled booking sends the sitter a notification, so a new one means: reload
@@ -47,7 +50,7 @@ export function Inbox() {
       {rows.length === 0 && <Empty title={t("inbox.none.t")} text={t("inbox.none.p")} />}
       {sorted.map((b) => (
         <div className="req" key={b.id}>
-          <div className="req-head"><strong className="sitter-name">{b.client_name}</strong><StatusPill status={b.status} /></div>
+          <div className="req-head"><ClientBadge id={b.client_id} name={b.client_name} client={clients.get(b.client_id)} /><StatusPill status={b.status} /></div>
           <dl>
             <dt>{t("book.service")}</dt><dd>{t(`svc.${b.service}`)}</dd>
             <WhenRows item={b} />
@@ -422,7 +425,7 @@ function DashboardInner() {
   const [params, setParams] = useSearchParams();
   const hasMySitter = !!mySitter;
   useEffect(() => { if (hasMySitter) markKindsRead(["sitter_verified"]); }, [hasMySitter, markKindsRead]);
-  const tab = (["avail", "profile", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "profile") as Tab;
+  const tab = (["avail", "profile", "gallery", "news"].includes(params.get("tab") ?? "") ? params.get("tab") : "profile") as Tab;
   const newNews = notifications.filter((n) => !n.read_at && n.kind === "announcement").length;
 
   // bookings live on the Dashboard page now; older links (emails already sent) still go there
@@ -440,7 +443,7 @@ function DashboardInner() {
     );
   }
 
-  const tabs: [Tab, string, number][] = [["profile", t("dash.profile"), 0], ["avail", t("dash.avail"), 0], ["news", t("dash.news"), newNews]];
+  const tabs: [Tab, string, number][] = [["profile", t("dash.profile"), 0], ["avail", t("dash.avail"), 0], ["gallery", t("gal.tab"), 0], ["news", t("dash.news"), newNews]];
   return (
     <div className="wrap join">
       <h1 className="page-title">{t("dash.title")}</h1>
@@ -460,6 +463,7 @@ function DashboardInner() {
       <div className="panel">
         {tab === "avail" && <Availability sitter={mySitter} />}
         {tab === "profile" && <SitterForm existing={mySitter} onSaved={refreshSitter} />}
+        {tab === "gallery" && <GalleryEditor sitterId={mySitter.id} />}
         {tab === "news" && <News />}
       </div>
     </div>

@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { errorMessage, groomingPrices, SITTER_COLUMNS, supabase } from "../lib/supabase";
 import type { GroomLocation, GroomService, Rating, Review, Service, Sitter, SitService } from "../lib/types";
 import { Avatar, Stars, Status, Verified } from "../components/ui";
+import { GalleryView } from "../components/Gallery";
 
 const groomLocations = (s: Sitter): GroomLocation[] =>
   [s.groom_at_home && "client_home", s.groom_at_place && "provider_place"].filter(Boolean) as GroomLocation[];
@@ -239,6 +240,9 @@ export default function SitterPage() {
         )}
         {sitter.bio && <section><h3>{t("about")}</h3><p className="bio">{sitter.bio}</p></section>}
       </div>
+
+      {/* photos of past work, right after the introduction */}
+      <GalleryView sitterId={sitter.id} />
 
       <div className="card-block">
         <h2 style={{ fontSize: "1.4rem" }}>{t("prices")}</h2>

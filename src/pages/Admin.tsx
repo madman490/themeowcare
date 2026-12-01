@@ -3,10 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { fmtClock, fmtDay, fmtStamp, lek, normalizePhone } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { BOOKING_COLUMNS, errorMessage, PHOTO_BUCKET, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
+import { BOOKING_COLUMNS, errorMessage, PHOTO_BUCKET, PROFILE_BUCKET, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
 import type { AdminAccount, Announcement, Booking, BookingStatus, ChatReport, JobRequest, Lang, Profile, Review, Sitter } from "../lib/types";
 import { ConfirmButton, Empty, JobPill, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
+import { GalleryEditor } from "../components/Gallery";
 import { Availability, SitterForm } from "./Dashboard";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -109,6 +110,8 @@ function AccountRow({ a, onChange, onEdit }: { a: AdminAccount; onChange: () => 
       const { data: files } = await supabase.storage.from(PHOTO_BUCKET).list(a.id);
       if (files?.length) await supabase.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${a.id}/${f.name}`));
     }
+    const { data: own } = await supabase.storage.from(PROFILE_BUCKET).list(a.id);
+    if (own?.length) await supabase.storage.from(PROFILE_BUCKET).remove(own.map((f) => `${a.id}/${f.name}`));
     // the person gets an email with this reason
     const { error: e } = await supabase.rpc("admin_delete_account", { p_user: a.id, p_reason: reason.trim() || null });
     if (e) return setError(errorMessage(e));
@@ -167,7 +170,7 @@ function AccountEditor({ id, onBack }: { id: string; onBack: () => void }) {
   const { t } = useI18n();
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [sitter, setSitter] = useState<Sitter | null>(null);
-  const [part, setPart] = useState<"details" | "sitter" | "avail">("details");
+  const [part, setPart] = useState<"details" | "sitter" | "avail" | "gallery">("details");
   const [f, setF] = useState({ full_name: "", phone: "", language: "sq" as Lang, email_notifications: true });
   const [msg, setMsg] = useState<Msg>(null);
 
@@ -207,9 +210,9 @@ function AccountEditor({ id, onBack }: { id: string; onBack: () => void }) {
       {profile.suspended_at && <div className="notice">{t("adm.suspendedChip")}{profile.suspended_reason ? ` · ${profile.suspended_reason}` : ""}</div>}
       {sitter && (
         <nav className="subtabs">
-          {(["details", "sitter", "avail"] as const).map((k) => (
+          {(["details", "sitter", "avail", "gallery"] as const).map((k) => (
             <button key={k} type="button" aria-selected={part === k} onClick={() => { setPart(k); setMsg(null); }}>
-              {t(k === "details" ? "adm.details" : k === "sitter" ? "dash.profile" : "dash.avail")}
+              {t(k === "details" ? "adm.details" : k === "sitter" ? "dash.profile" : k === "avail" ? "dash.avail" : "gal.tab")}
             </button>
           ))}
         </nav>
@@ -229,6 +232,7 @@ function AccountEditor({ id, onBack }: { id: string; onBack: () => void }) {
       )}
       {part === "sitter" && sitter && <SitterForm key={sitter.id} existing={sitter} ownerId={id} onSaved={load} />}
       {part === "avail" && sitter && <Availability sitter={sitter} />}
+      {part === "gallery" && sitter && <GalleryEditor sitterId={sitter.id} />}
     </div>
   );
 }

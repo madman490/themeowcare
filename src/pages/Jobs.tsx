@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { CITIES, fmtStamp, lek, SERVICES, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { channelName, errorMessage, supabase } from "../lib/supabase";
-import type { JobApplication, JobRequest, Service } from "../lib/types";
-import { ApplicationPill, ConfirmButton, Empty, JobFacts, JobPill, Status } from "../components/ui";
+import { channelName, clientPublic, errorMessage, supabase } from "../lib/supabase";
+import type { ClientPublic, JobApplication, JobRequest, Service } from "../lib/types";
+import { ApplicationPill, ClientBadge, ConfirmButton, Empty, JobFacts, JobPill, Status } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -46,8 +46,8 @@ function ApplyForm({ job, onSent }: { job: JobRequest; onSent: () => void }) {
   );
 }
 
-function JobCard({ job, mine, canApply, onChange }: {
-  job: JobRequest; mine?: JobApplication; canApply: boolean; onChange: () => void;
+function JobCard({ job, mine, canApply, onChange, client }: {
+  job: JobRequest; mine?: JobApplication; canApply: boolean; onChange: () => void; client?: ClientPublic;
 }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
@@ -64,10 +64,12 @@ function JobCard({ job, mine, canApply, onChange }: {
       <div className="req-head">
         <div>
           <strong className="sitter-name">{t(`svc.${job.service}`)} · {job.city}</strong>
-          <div className="muted" style={{ fontSize: ".85rem" }}>{t("jobs.client")}: {job.client_first_name || "—"} · {t("reqs.posted")} {fmtStamp(job.created_at, lang)}</div>
+          <div className="muted" style={{ fontSize: ".85rem" }}>{t("reqs.posted")} {fmtStamp(job.created_at, lang)}</div>
         </div>
         {mine ? <ApplicationPill status={mine.status} /> : <JobPill status={job.status} />}
       </div>
+      {/* who posted it: photo and first name, linking to their profile */}
+      <ClientBadge id={job.client_id} name={job.client_first_name} client={client} />
       <JobFacts job={job} />
       {error && <div className="warn">{error}</div>}
       {mine ? (
@@ -93,6 +95,7 @@ export function MyJobs() {
   const { t } = useI18n();
   const { userId, markKindsRead } = useAuth();
   const [rows, setRows] = useState<(JobApplication & { request: JobRequest | null })[] | null>(null);
+  const [clients, setClients] = useState<Map<string, ClientPublic>>(new Map());
   const [error, setError] = useState("");
   useEffect(() => { markKindsRead(["job_declined"]); }, [markKindsRead]);
 
@@ -101,7 +104,9 @@ export function MyJobs() {
     const { data, error: e } = await supabase.from("job_applications").select("*, request:job_requests(*)")
       .eq("sitter_id", userId).order("created_at", { ascending: false });
     if (e) setError(errorMessage(e));
-    setRows(((data as (JobApplication & { request: JobRequest | null })[]) ?? []).filter((a) => a.request));
+    const list = ((data as (JobApplication & { request: JobRequest | null })[]) ?? []).filter((a) => a.request);
+    setRows(list);
+    setClients(await clientPublic(list.map((a) => a.request!.client_id)));
   }, [userId]);
 
   useEffect(() => {
@@ -126,7 +131,7 @@ export function MyJobs() {
         {rows?.length === 0 && (
           <Empty title={t("myjobs.none.t")} text={t("myjobs.none.p")} action={<Link className="btn" to="/jobs">{t("myjobs.find")}</Link>} />
         )}
-        {rows?.map((a) => <JobCard key={a.id} job={a.request!} mine={a} canApply={false} onChange={load} />)}
+        {rows?.map((a) => <JobCard key={a.id} job={a.request!} mine={a} canApply={false} onChange={load} client={clients.get(a.request!.client_id)} />)}
       </div>
     </section>
   );
@@ -136,6 +141,7 @@ function JobsInner() {
   const { t } = useI18n();
   const { userId, mySitter, markKindsRead } = useAuth();
   const [jobs, setJobs] = useState<JobRequest[] | null>(null);
+  const [clients, setClients] = useState<Map<string, ClientPublic>>(new Map());
   const [applied, setApplied] = useState<(JobApplication & { request: JobRequest | null })[]>([]);
   // starts on the sitter's own city (once their profile has loaded) until they pick another
   const [picked, setCity] = useState<string | null>(null);
@@ -151,8 +157,11 @@ function JobsInner() {
       supabase.from("job_applications").select("*, request:job_requests(*)").eq("sitter_id", userId).order("created_at", { ascending: false }),
     ]);
     if (j.error || a.error) setError(errorMessage((j.error ?? a.error)!));
-    setJobs((j.data as JobRequest[]) ?? []);
-    setApplied((a.data as (JobApplication & { request: JobRequest | null })[]) ?? []);
+    const jobsList = (j.data as JobRequest[]) ?? [];
+    const appliedList = (a.data as (JobApplication & { request: JobRequest | null })[]) ?? [];
+    setJobs(jobsList);
+    setApplied(appliedList);
+    setClients(await clientPublic([...jobsList.map((x) => x.client_id), ...appliedList.filter((x) => x.request).map((x) => x.request!.client_id)]));
   }, [userId, mySitter]);
 
   useEffect(() => {
@@ -198,7 +207,7 @@ function JobsInner() {
       {live.length > 0 && (
         <div className="panel">
           <h2>{t("jobs.mine")}</h2>
-          {live.map((a) => <JobCard key={a.id} job={a.request!} mine={a} canApply={false} onChange={load} />)}
+          {live.map((a) => <JobCard key={a.id} job={a.request!} mine={a} canApply={false} onChange={load} client={clients.get(a.request!.client_id)} />)}
         </div>
       )}
 
@@ -221,7 +230,7 @@ function JobsInner() {
         </div>
         {jobs == null && <p className="muted">{t("loading")}</p>}
         {jobs != null && list.length === 0 && <Empty title={t("jobs.none.t")} text={t("jobs.none.p")} />}
-        {list.map((j) => <JobCard key={j.id} job={j} canApply={mySitter.is_listed} onChange={load} />)}
+        {list.map((j) => <JobCard key={j.id} job={j} canApply={mySitter.is_listed} onChange={load} client={clients.get(j.client_id)} />)}
       </div>
     </div>
   );

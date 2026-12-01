@@ -32,6 +32,7 @@ export default function Home() {
   const { t } = useI18n();
   const [sitters, setSitters] = useState<Sitter[] | null>(null);
   const [ratings, setRatings] = useState<Map<string, Rating>>(new Map());
+  const [photoCounts, setPhotoCounts] = useState<Map<string, number>>(new Map());
   const [error, setError] = useState(false);
   const [city, setCity] = useState("");
   const [service, setService] = useState<Service | "">("");
@@ -50,6 +51,11 @@ export default function Home() {
       const list = s.data as unknown as Sitter[];
       const groom = await groomingPrices(list.filter((x) => x.offers_grooming).map((x) => x.id));
       setSitters(list.map((x) => ({ ...x, grooming: groom.get(x.id) ?? {} })));
+      // how many photos of past work each provider shows, for the card
+      const { data: ph } = await supabase.from("provider_photos").select("sitter_id");
+      const counts = new Map<string, number>();
+      for (const r of (ph as { sitter_id: string }[]) ?? []) counts.set(r.sitter_id, (counts.get(r.sitter_id) ?? 0) + 1);
+      setPhotoCounts(counts);
       setRatings(new Map(((r.data as Rating[]) ?? []).map((x) => [x.sitter_id, x])));
     })();
   }, []);
@@ -141,7 +147,7 @@ export default function Home() {
               ? <Empty title={t("empty.none.t")} text={t("empty.none.p")} action={<Link className="btn" to="/dashboard">{t("empty.cta")}</Link>} />
               : <Empty title={t("empty.filter.t")} text={t("empty.filter.p")} action={<button className="btn btn-ghost" type="button" onClick={reset}>{t("empty.reset")}</button>} />
           )}
-          {list.map((s) => <SitterCard key={s.id} sitter={s} rating={ratings.get(s.id)} service={service} />)}
+          {list.map((s) => <SitterCard key={s.id} sitter={s} rating={ratings.get(s.id)} service={service} photos={photoCounts.get(s.id)} />)}
         </div>
         <div className="post-band">
           <div>

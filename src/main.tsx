@@ -15,6 +15,7 @@ import Jobs from "./pages/Jobs";
 import { NewRequest } from "./pages/Requests";
 import MyDashboard from "./pages/MyDashboard";
 import Messages from "./pages/Messages";
+import ProfileEditor, { ClientPublicPage } from "./pages/ClientProfile";
 import { Privacy, Terms } from "./pages/Legal";
 
 function NotFound() {
@@ -34,6 +35,8 @@ createRoot(document.getElementById("root")!).render(
               <Route path="login" element={<Login />} />
               <Route path="reset-password" element={<ResetPassword />} />
               <Route path="my" element={<MyDashboard />} />
+              <Route path="profile" element={<ProfileEditor />} />
+              <Route path="client/:id" element={<ClientPublicPage />} />
               <Route path="messages" element={<Messages />} />
               <Route path="messages/:id" element={<Messages />} />
               {/* older links (emails, notifications) still land on the right section */}
