@@ -4,6 +4,7 @@ import { fmtStamp } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/i18n";
 import { notificationLink, notificationText } from "./ui";
+import { Logo } from "./Logo";
 
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -148,7 +149,7 @@ export default function Layout() {
     <>
       <header className="top">
         <div className="wrap top-inner">
-          <Link to={home} className="logo"><span className="logo-mark" aria-hidden="true">🐾</span>The Meowcare</Link>
+          <Link to={home} className="logo" aria-label="Meowork"><Logo /></Link>
           <nav className="tabs">
             {isAdmin ? <>
               <NavLink to="/admin">{t("nav.adminPanel")}</NavLink>
@@ -194,7 +195,7 @@ export default function Layout() {
       <footer>
         <div className="wrap foot">
           <div>
-            <strong>🐾 The Meowcare</strong><br /><span>{t("footer")}</span>
+            <Logo height={22} /><br /><span>{t("footer")}</span>
             <br /><Link to="/privacy">{t("legal.privacy")}</Link> · <Link to="/terms">{t("legal.terms")}</Link>
           </div>
           <div>

@@ -1,6 +1,8 @@
-# The Meowcare
+# Meowork
 
-Cats-only sitter marketplace for Albania, part of the [The Meowtel](https://themeowtel.al) family.
+Meowork, the cat care marketplace for Albania: cats-only sitters and groomers, created by [The Meowtel](https://themeowtel.al).
+Brand: espresso #3B2A1F, caramel #B9895B, beige #D9BFA7, cream #F5E9DC, ivory #FBF7F2; Poppins. Tokens in `src/styles.css` (:root).
+Logo: the Meowork artwork (cat M, tail W) in `public/brand/meowork-logo*.png` (colour, dark, mono, mono-light; full, @600, @300), made transparent from the source PNG with `node scripts/logo-from-png.mjs <file.png>`. Symbol and app icon: `src/brand/logo.ts`, `npm run brand`. Preview: `/brand/preview.html`.
 Providers can offer cat sitting, cat grooming or both (grooming: a price per grooming service, at the client's home and/or
 their own place; booked as one appointment with a date and time — see `20261130000000_grooming.sql`).
 Clients find and book sitters, or post a job request that sitters apply to; sitters manage their profile, prices, availability and bookings and browse open jobs; admins verify sitters and send updates.
@@ -29,18 +31,18 @@ Open http://localhost:5173. The Supabase project URL and **publishable** key liv
    and add `http://localhost:5173/**` and the live address followed by `/**` to **Redirect URLs**.
 4. **Sign-up emails.** Supabase's built-in email sender only delivers to team members, a few per hour. Connect ZeptoMail under
    **Authentication → Emails → SMTP Settings**: host `smtp.zeptomail.eu` (EU account) or `smtp.zeptomail.com`, port `587`,
-   username `emailapikey`, password = the Mail Agent's Send Mail Token, sender `care@themeowtel.al`, name `The Meowcare`.
+   username `emailapikey`, password = the Mail Agent's Send Mail Token, sender `care@themeowtel.al`, name `Meowork`.
 
 ## Email notifications
 
 Every booking event, verification and admin update creates a row in `public.notifications` (shown in the app's bell menu).
 The edge function `supabase/functions/notify-email` turns each new row into an email in the recipient's language and sends it through ZeptoMail.
 
-1. In ZeptoMail create a **Mail Agent** called "The Meowcare" on the verified domain `themeowtel.al` and copy its **Send Mail Token**.
+1. In ZeptoMail create a **Mail Agent** called "Meowork" on the verified domain `themeowtel.al` and copy its **Send Mail Token**.
 2. Deploy the function: **Edge Functions → Deploy a new function → Via editor**, name it `notify-email`,
    paste `supabase/functions/notify-email/index.ts`, and turn **off** "Verify JWT" (the webhook uses its own secret instead).
 3. **Edge Functions → Secrets**: add `ZEPTOMAIL_TOKEN`, `ZEPTOMAIL_HOST` (`api.zeptomail.eu` or `api.zeptomail.com`),
-   `EMAIL_FROM_ADDRESS` (`care@themeowtel.al`), `EMAIL_FROM_NAME` (`The Meowcare`), `SITE_URL` (the live address)
+   `EMAIL_FROM_ADDRESS` (`care@themeowtel.al`), `EMAIL_FROM_NAME` (`Meowork`), `SITE_URL` (the live address)
    and `WEBHOOK_SECRET` (any long random string).
 4. **Connect the database**: in SQL Editor run `select vault.create_secret('<WEBHOOK_SECRET>', 'notify_email_webhook_secret');`
    with the same value as `WEBHOOK_SECRET`, then run `supabase/migrations/20261127010000_email_webhook.sql`.

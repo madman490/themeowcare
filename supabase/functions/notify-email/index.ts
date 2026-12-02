@@ -7,7 +7,7 @@
 //   ZEPTOMAIL_TOKEN      the Mail Agent's "Send Mail Token" (only the token, without "Zoho-enczapikey")
 //   ZEPTOMAIL_HOST       api.zeptomail.eu for EU accounts (zoho.eu), api.zeptomail.com otherwise
 //   EMAIL_FROM_ADDRESS   e.g. care@themeowtel.al (must be on a domain verified in ZeptoMail)
-//   EMAIL_FROM_NAME      e.g. The Meowcare
+//   EMAIL_FROM_NAME      e.g. Meowork
 //   SITE_URL             the live website, e.g. https://themeowcare.vercel.app
 //   WEBHOOK_SECRET       any long random string; the webhook sends it in the "x-webhook-secret" header
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
@@ -79,7 +79,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         subject: sq ? `${d.sitter_name} nuk mund ta pranojë rezervimin` : `${d.sitter_name} can't take your booking`,
         lines: [
           sq ? `${d.sitter_name} nuk është i lirë për ${dates}.` : `${d.sitter_name} isn't available for ${dates}.`,
-          sq ? "Provoni një kujdestar tjetër në The Meowcare." : "Try another sitter on The Meowcare.",
+          sq ? "Provoni një kujdestar tjetër në Meowork." : "Try another sitter on Meowork.",
         ],
         cta: sq ? "Gjej kujdestar tjetër" : "Find another sitter",
         link: `${SITE_URL}/`,
@@ -137,10 +137,10 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       };
     case "account_suspended":
       return {
-        subject: sq ? "Llogaria juaj në The Meowcare u pezullua" : "Your The Meowcare account has been suspended",
+        subject: sq ? "Llogaria juaj në Meowork u pezullua" : "Your Meowork account has been suspended",
         lines: [
-          sq ? "Ekipi i The Meowcare pezulloi llogarinë tuaj. Për momentin nuk mund të hyni dhe profili e kërkesat tuaja nuk shfaqen në faqe."
-             : "The Meowcare team has suspended your account. For now you can't log in, and your profile and requests are not shown on the site.",
+          sq ? "Ekipi i Meowork pezulloi llogarinë tuaj. Për momentin nuk mund të hyni dhe profili e kërkesat tuaja nuk shfaqen në faqe."
+             : "The Meowork team has suspended your account. For now you can't log in, and your profile and requests are not shown on the site.",
           d.reason ? `${sq ? "Arsyeja" : "Reason"}: ${d.reason}` : (sq ? "Nuk u dha një arsye." : "No reason was given."),
           contactLine(sq, sq ? "Për më shumë informacion ose për të kërkuar heqjen e pezullimit" : "For more information or to ask for the suspension to be lifted"),
         ],
@@ -149,10 +149,10 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       };
     case "account_reactivated":
       return {
-        subject: sq ? "Llogaria juaj në The Meowcare është sërish aktive" : "Your The Meowcare account is active again",
+        subject: sq ? "Llogaria juaj në Meowork është sërish aktive" : "Your Meowork account is active again",
         lines: [
-          sq ? "Pezullimi i llogarisë suaj u hoq. Mund të hyni dhe ta përdorni The Meowcare si më parë."
-             : "The suspension on your account has been lifted. You can log in and use The Meowcare as before.",
+          sq ? "Pezullimi i llogarisë suaj u hoq. Mund të hyni dhe ta përdorni Meowork si më parë."
+             : "The suspension on your account has been lifted. You can log in and use Meowork as before.",
           contactLine(sq, sq ? "Për çdo pyetje" : "If you have any questions"),
         ],
         cta: sq ? "Hyni në llogari" : "Log in",
@@ -161,10 +161,10 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
     case "account_deleted":
       return d.by_admin
         ? {
-          subject: sq ? "Llogaria juaj në The Meowcare u fshi" : "Your The Meowcare account has been deleted",
+          subject: sq ? "Llogaria juaj në Meowork u fshi" : "Your Meowork account has been deleted",
           lines: [
-            sq ? "Ekipi i The Meowcare fshiu llogarinë tuaj dhe të dhënat që lidheshin me të (profilin, rezervimet, kërkesat dhe mesazhet)."
-               : "The Meowcare team has deleted your account and the data linked to it (profile, bookings, requests and messages).",
+            sq ? "Ekipi i Meowork fshiu llogarinë tuaj dhe të dhënat që lidheshin me të (profilin, rezervimet, kërkesat dhe mesazhet)."
+               : "The Meowork team has deleted your account and the data linked to it (profile, bookings, requests and messages).",
             d.reason ? `${sq ? "Arsyeja" : "Reason"}: ${d.reason}` : (sq ? "Nuk u dha një arsye." : "No reason was given."),
             contactLine(sq, sq ? "Për më shumë informacion" : "For more information"),
           ],
@@ -172,10 +172,10 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
           link: `mailto:${CONTACT_EMAIL}`,
         }
         : {
-          subject: sq ? "Llogaria juaj në The Meowcare u fshi" : "Your The Meowcare account has been deleted",
+          subject: sq ? "Llogaria juaj në Meowork u fshi" : "Your Meowork account has been deleted",
           lines: [
-            sq ? "Siç kërkuat, llogaria juaj dhe të dhënat që lidheshin me të u fshinë. Faleminderit që përdorët The Meowcare."
-               : "As you asked, your account and the data linked to it have been deleted. Thank you for using The Meowcare.",
+            sq ? "Siç kërkuat, llogaria juaj dhe të dhënat që lidheshin me të u fshinë. Faleminderit që përdorët Meowork."
+               : "As you asked, your account and the data linked to it have been deleted. Thank you for using Meowork.",
             contactLine(sq, sq ? "Nëse nuk e bëtë ju këtë" : "If this wasn't you"),
           ],
           cta: sq ? "Na shkruani" : "Write to us",
@@ -186,7 +186,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       return {
         subject: sq ? `Mesazh i ri nga ${d.sender_name}` : `New message from ${d.sender_name}`,
         lines: [
-          sq ? `${d.sender_name} ju shkroi në The Meowcare.` : `${d.sender_name} wrote to you on The Meowcare.`,
+          sq ? `${d.sender_name} ju shkroi në Meowork.` : `${d.sender_name} wrote to you on Meowork.`,
           sq ? "Hapni bisedën për ta lexuar dhe për t'u përgjigjur." : "Open the conversation to read it and reply.",
         ],
         cta: sq ? "Hap mesazhet" : "Open messages",
@@ -204,7 +204,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       };
     case "welcome_client":
       return {
-        subject: sq ? `Mirë se vini në The Meowcare, ${d.name}!` : `Welcome to The Meowcare, ${d.name}!`,
+        subject: sq ? `Mirë se vini në Meowork, ${d.name}!` : `Welcome to Meowork, ${d.name}!`,
         lines: [
           sq ? "Llogaria juaj është gati. Tani mund të gjeni kujdestarë dhe groomer-a vetëm për mace, të krahasoni profilet dhe çmimet, dhe t'i rezervoni." : "Your account is ready. You can now find cats-only sitters and groomers, compare their profiles and prices, and book them.",
           sq ? "Nuk keni kohë të zgjidhni? Postoni një kërkesë dhe lërini ata të aplikojnë." : "No time to choose? Post a request and let them apply.",
@@ -217,7 +217,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       return {
         subject: sq ? "E morëm aplikimin tuaj" : "We received your application",
         lines: [
-          sq ? `Faleminderit, ${d.sitter_name}! Aplikimi juaj për të ofruar shërbime në The Meowcare u mor.` : `Thank you, ${d.sitter_name}! We received your application to offer services on The Meowcare.`,
+          sq ? `Faleminderit, ${d.sitter_name}! Aplikimi juaj për të ofruar shërbime në Meowork u mor.` : `Thank you, ${d.sitter_name}! We received your application to offer services on Meowork.`,
           sq ? "Ekipi ynë do ta shqyrtojë së shpejti. Profili juaj bëhet publik pasi të miratohet; do t'ju njoftojmë me email." : "Our team will review it soon. Your profile goes public once it's approved; we'll let you know by email.",
           sq ? "Ndërkohë mund të shtoni foto pune dhe ditët kur jeni të lirë." : "Meanwhile you can add work photos and the days you're free.",
         ],
@@ -228,7 +228,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       const when = d.at ? new Date(String(d.at)).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Tirane" }) : "";
       const how = d.mode === "video" ? (sq ? "me video-thirrje (ju dërgojmë lidhjen)" : "by video call (we'll send you the link)") : (sq ? "personalisht" : "in person");
       return {
-        subject: sq ? "Intervista juaj në The Meowcare u caktua" : "Your The Meowcare interview is set",
+        subject: sq ? "Intervista juaj në Meowork u caktua" : "Your Meowork interview is set",
         lines: [
           sq ? `${d.sitter_name}, faleminderit për aplikimin! Takohemi ${how}:` : `${d.sitter_name}, thank you for applying! We'll meet ${how}:`,
           `📅 ${when}`,
@@ -242,7 +242,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       return {
         subject: sq ? "Aplikimi juaj u miratua!" : "Your application was approved!",
         lines: [
-          sq ? `Urime, ${d.sitter_name}! Profili juaj tani është publik në The Meowcare.` : `Congratulations, ${d.sitter_name}! Your profile is now public on The Meowcare.`,
+          sq ? `Urime, ${d.sitter_name}! Profili juaj tani është publik në Meowork.` : `Congratulations, ${d.sitter_name}! Your profile is now public on Meowork.`,
           sq ? "Klientët mund t'ju rezervojnë dhe ju mund të aplikoni për kërkesat e hapura." : "Clients can book you, and you can apply to open requests.",
         ],
         cta: sq ? "Gjej punë" : "Find jobs",
@@ -252,7 +252,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       return {
         subject: sq ? "Aplikimi juaj nuk u miratua" : "Your application wasn't approved",
         lines: [
-          sq ? `${d.sitter_name}, aplikimi juaj në The Meowcare nuk u miratua këtë herë.` : `${d.sitter_name}, your application on The Meowcare wasn't approved this time.`,
+          sq ? `${d.sitter_name}, aplikimi juaj në Meowork nuk u miratua këtë herë.` : `${d.sitter_name}, your application on Meowork wasn't approved this time.`,
           d.reason ? `${sq ? "Arsyeja" : "Reason"}: ${d.reason}` : (sq ? "Nuk u dha një arsye." : "No reason was given."),
           sq ? "Mund ta përditësoni profilin dhe ta dërgoni sërish nga faqja juaj." : "You can update your profile and send it again from your page.",
           contactLine(sq, sq ? "Për më shumë informacion" : "For more information"),
@@ -263,7 +263,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
     case "admin_new_user":
       return {
         subject: `${sq ? "Llogari e re" : "New account"}: ${d.name || d.email}`,
-        lines: [`${d.name || "—"} · ${d.email ?? ""}`, sq ? "Sapo u regjistrua në The Meowcare." : "Just signed up on The Meowcare."],
+        lines: [`${d.name || "—"} · ${d.email ?? ""}`, sq ? "Sapo u regjistrua në Meowork." : "Just signed up on Meowork."],
         cta: sq ? "Hap llogaritë" : "Open accounts",
         link: `${SITE_URL}/admin?tab=accounts`,
       };
@@ -331,7 +331,7 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
       };
     default:
       return {
-        subject: `The Meowcare: ${d.title}`,
+        subject: `Meowork: ${d.title}`,
         lines: [String(d.title ?? ""), String(d.body ?? "")].filter(Boolean),
         cta: sq ? "Hap panelin" : "Open dashboard",
         link: `${SITE_URL}/dashboard?tab=news`,
@@ -341,17 +341,17 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
 
 function html(r: ReturnType<typeof render>, lang: Lang) {
   const footer = lang === "sq"
-    ? "Merrni këtë email sepse keni llogari në The Meowcare. Mund t'i çaktivizoni email-et te Llogaria ime."
-    : "You get this email because you have a The Meowcare account. You can turn emails off under My account.";
-  return `<!doctype html><html><body style="margin:0;background:#fffcf6;font-family:Arial,Helvetica,sans-serif;color:#1f1a17">
+    ? "Merrni këtë email sepse keni llogari në Meowork. Mund t'i çaktivizoni email-et te Llogaria ime."
+    : "You get this email because you have a Meowork account. You can turn emails off under My account.";
+  return `<!doctype html><html><body style="margin:0;background:#fbf7f2;font-family:Poppins,Arial,Helvetica,sans-serif;color:#3b2a1f">
 <div style="max-width:520px;margin:0 auto;padding:28px 20px">
-  <div style="font-size:20px;font-weight:800;margin-bottom:20px">🐾 The Meowcare</div>
-  <div style="background:#ffffff;border-radius:18px;padding:24px;border:1px solid #ece2d3">
+  <img src="${SITE_URL}/brand/meowork-logo@300.png" width="150" height="34" alt="Meowork" style="display:block;border:0;margin-bottom:20px">
+  <div style="background:#ffffff;border-radius:18px;padding:24px;border:1px solid #e8ddd1">
     <h1 style="font-size:20px;margin:0 0 14px">${esc(r.subject)}</h1>
     ${r.lines.map((l) => `<p style="margin:0 0 10px;line-height:1.5;white-space:pre-line">${esc(l)}</p>`).join("")}
-    <p style="margin:20px 0 0"><a href="${esc(r.link)}" style="background:#f5a623;color:#3a2803;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px;display:inline-block">${esc(r.cta)}</a></p>
+    <p style="margin:20px 0 0"><a href="${esc(r.link)}" style="background:#3b2a1f;color:#fbf7f2;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px;display:inline-block">${esc(r.cta)}</a></p>
   </div>
-  <p style="font-size:12px;color:#6b625b;margin-top:18px">${esc(footer)}</p>
+  <p style="font-size:12px;color:#75665b;margin-top:18px">${esc(footer)}</p>
 </div></body></html>`;
 }
 
@@ -395,7 +395,7 @@ Deno.serve(async (req) => {
     signal: AbortSignal.timeout(10000),
     headers: { Authorization: `Zoho-enczapikey ${token}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      from: { address: env("EMAIL_FROM_ADDRESS"), name: env("EMAIL_FROM_NAME") || "The Meowcare" },
+      from: { address: env("EMAIL_FROM_ADDRESS"), name: env("EMAIL_FROM_NAME") || "Meowork" },
       to: [{ email_address: { address: to } }],
       subject: r.subject,
       htmlbody: html(r, lang),

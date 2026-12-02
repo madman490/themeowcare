@@ -16,10 +16,10 @@ const privacy: Record<Lang, Doc> = {
   sq: {
     title: "Politika e Privatësisë",
     updated: "Përditësuar më 2 dhjetor 2026",
-    intro: "Kjo politikë shpjegon cilat të dhëna personale mbledh The Meowcare, pse i mbledh, kush i sheh dhe cilat janë të drejtat tuaja.",
+    intro: "Kjo politikë shpjegon cilat të dhëna personale mbledh Meowork, pse i mbledh, kush i sheh dhe cilat janë të drejtat tuaja.",
     sections: [
       { h: "1. Kush jemi", body: [
-        `The Meowcare është platformë që lidh pronarët e maceve me kujdestarë dhe groomer-a maceje në Shqipëri dhe është pjesë e familjes The Meowtel. Kontrollues i të dhënave është [Emri ligjor i shoqërisë], NIPT [NIPT], me adresë [Adresa]. Na kontaktoni në ${CONTACT_EMAIL} ose ${CONTACT_PHONE}.`,
+        `Meowork është platformë që lidh pronarët e maceve me kujdestarë dhe groomer-a maceje në Shqipëri dhe është pjesë e familjes The Meowtel. Kontrollues i të dhënave është [Emri ligjor i shoqërisë], NIPT [NIPT], me adresë [Adresa]. Na kontaktoni në ${CONTACT_EMAIL} ose ${CONTACT_PHONE}.`,
       ] },
       { h: "2. Cilat të dhëna mbledhim", body: [
         [
@@ -53,7 +53,7 @@ const privacy: Record<Lang, Doc> = {
           "Kur një rezervim pranohet: klienti sheh numrin e WhatsApp të kujdestarit dhe kujdestari sheh telefonin e klientit. Para kësaj, asnjëra palë nuk i sheh.",
           "Kujdestari që zgjidhni: të dhënat e rezervimit dhe emri juaj; telefonin tuaj vetëm pasi ta pranojë rezervimin. Kujdestarët e tjerë nuk i shohin.",
           "Kërkesat për punë: kujdestarët dhe groomer-at e miratuar (të kyçur) shohin kërkesat e hapura, pa telefonin, mbiemrin apo email-in tuaj.",
-          "Mesazhet: klienti dhe kujdestari në bisedë, si dhe administratorët e The Meowcare (për siguri dhe për të shqyrtuar raportimet). Numrat e telefonit, lidhjet e WhatsApp dhe email-et në mesazhe fshihen derisa të pranohet një rezervim.",
+          "Mesazhet: klienti dhe kujdestari në bisedë, si dhe administratorët e Meowork (për siguri dhe për të shqyrtuar raportimet). Numrat e telefonit, lidhjet e WhatsApp dhe email-et në mesazhe fshihen derisa të pranohet një rezervim.",
           "Ekipi ynë i administrimit, vetëm sa duhet për të drejtuar platformën. Vetëm ata (dhe aplikanti) shohin dokumentet e aplikimit.",
           "Ofruesit tanë të shërbimit, që përpunojnë të dhënat në emrin tonë: Supabase (baza e të dhënave, hyrja dhe fotot; serverë në Irlandë, BE), Vercel (publikimi i faqes), Zoho ZeptoMail (dërgimi i email-eve) dhe Google Fonts (shkronjat e faqes; shfletuesi juaj lidhet me Google).",
           "WhatsApp: vetëm kur klikoni një lidhje WhatsApp; atëherë zbatohen kushtet e Meta-s.",
@@ -82,7 +82,7 @@ const privacy: Record<Lang, Doc> = {
         "Përdorim vetëm ruajtjen e domosdoshme në shfletues: për t'ju mbajtur të identifikuar dhe për të kujtuar gjuhën. Nuk përdorim cookies gjurmimi ose reklamimi.",
       ] },
       { h: "10. Fëmijët", body: [
-        "The Meowcare është për persona mbi 18 vjeç. Kujdestarët dhe groomer-at e vërtetojnë moshën me dokument identiteti.",
+        "Meowork është për persona mbi 18 vjeç. Kujdestarët dhe groomer-at e vërtetojnë moshën me dokument identiteti.",
       ] },
       { h: "11. Ndryshimet", body: [
         "Nëse e ndryshojmë këtë politikë në mënyrë të rëndësishme, ju njoftojmë në faqe ose me email.",
@@ -92,10 +92,10 @@ const privacy: Record<Lang, Doc> = {
   en: {
     title: "Privacy Policy",
     updated: "Last updated 2 December 2026",
-    intro: "This policy explains what personal data The Meowcare collects, why, who sees it and what your rights are.",
+    intro: "This policy explains what personal data Meowork collects, why, who sees it and what your rights are.",
     sections: [
       { h: "1. Who we are", body: [
-        `The Meowcare is a platform that connects cat owners with cat sitters and groomers in Albania and is part of The Meowtel family. The data controller is [Company legal name], NIPT [NIPT], [Address]. Contact us at ${CONTACT_EMAIL} or ${CONTACT_PHONE}.`,
+        `Meowork is a platform that connects cat owners with cat sitters and groomers in Albania and is part of The Meowtel family. The data controller is [Company legal name], NIPT [NIPT], [Address]. Contact us at ${CONTACT_EMAIL} or ${CONTACT_PHONE}.`,
       ] },
       { h: "2. What data we collect", body: [
         [
@@ -129,7 +129,7 @@ const privacy: Record<Lang, Doc> = {
           "When a booking is accepted: the client sees the sitter's WhatsApp number and the sitter sees the client's phone. Before that, neither side sees them.",
           "The sitter you choose: your booking details and your name; your phone only once they accept the booking. Other sitters cannot see them.",
           "Job requests: approved sitters and groomers (signed in) see open requests, without your phone, surname or email.",
-          "Messages: the client and the sitter in a conversation, and The Meowcare admins (to keep the platform safe and to handle reports). Phone numbers, WhatsApp links and emails in messages are hidden until a booking is accepted.",
+          "Messages: the client and the sitter in a conversation, and Meowork admins (to keep the platform safe and to handle reports). Phone numbers, WhatsApp links and emails in messages are hidden until a booking is accepted.",
           "Our admin team, only as needed to run the platform. Only they (and the applicant) see application documents.",
           "Our service providers, who process data on our behalf: Supabase (database, login and photos; servers in Ireland, EU), Vercel (website hosting), Zoho ZeptoMail (email delivery) and Google Fonts (the site's fonts; your browser connects to Google).",
           "WhatsApp: only when you click a WhatsApp link; Meta's terms then apply.",
@@ -158,7 +158,7 @@ const privacy: Record<Lang, Doc> = {
         "We only use essential browser storage: to keep you logged in and remember your language. We use no tracking or advertising cookies.",
       ] },
       { h: "10. Children", body: [
-        "The Meowcare is for people aged 18 and over. Sitters and groomers prove their age with an identity document.",
+        "Meowork is for people aged 18 and over. Sitters and groomers prove their age with an identity document.",
       ] },
       { h: "11. Changes", body: [
         "If we change this policy in an important way, we will tell you on the site or by email.",
@@ -171,10 +171,10 @@ const terms: Record<Lang, Doc> = {
   sq: {
     title: "Kushtet e Përdorimit",
     updated: "Përditësuar më 2 dhjetor 2026",
-    intro: "Këto kushte rregullojnë përdorimin e The Meowcare. Duke krijuar një llogari, ju i pranoni ato.",
+    intro: "Këto kushte rregullojnë përdorimin e Meowork. Duke krijuar një llogari, ju i pranoni ato.",
     sections: [
-      { h: "1. Rreth The Meowcare", body: [
-        "The Meowcare, e drejtuar nga [Emri ligjor i shoqërisë], NIPT [NIPT], është platformë që lidh pronarët e maceve (\"Klientët\") me kujdestarë dhe groomer-a maceje të pavarur (\"Kujdestarët\"; në këto kushte fjala përfshin edhe groomer-at) në Shqipëri.",
+      { h: "1. Rreth Meowork", body: [
+        "Meowork, e drejtuar nga [Emri ligjor i shoqërisë], NIPT [NIPT], është platformë që lidh pronarët e maceve (\"Klientët\") me kujdestarë dhe groomer-a maceje të pavarur (\"Kujdestarët\"; në këto kushte fjala përfshin edhe groomer-at) në Shqipëri.",
       ] },
       { h: "2. Roli ynë", body: [
         "Ne ofrojmë platformën ku Klientët dhe Kujdestarët gjejnë njëri-tjetrin. Marrëveshja për kujdesin lidhet drejtpërdrejt mes Klientit dhe Kujdestarit. Ne nuk e ofrojmë vetë kujdesin dhe nuk jemi punëdhënës i Kujdestarëve. Kujdestarët janë të pavarur dhe përgjegjës për detyrimet e tyre ligjore dhe tatimore.",
@@ -206,7 +206,7 @@ const terms: Record<Lang, Doc> = {
         [
           "Klienti dërgon një kërkesë rezervimi te një Kujdestar, ose poston një kërkesë për punë ku Kujdestarët aplikojnë me çmimin e tyre. Rezervimi konfirmohet vetëm kur Kujdestari e pranon, ose kur Klienti zgjedh një aplikim.",
           "Kostoja e shfaqur është e përafërt dhe bazohet në çmimet e Kujdestarit. Çmimi përfundimtar bihet dakord mes Klientit dhe Kujdestarit.",
-          "Pagesa bëhet drejtpërdrejt mes Klientit dhe Kujdestarit, jo përmes platformës. Aktualisht The Meowcare nuk merr tarifë. Nëse kjo ndryshon, ju njoftojmë paraprakisht.",
+          "Pagesa bëhet drejtpërdrejt mes Klientit dhe Kujdestarit, jo përmes platformës. Aktualisht Meowork nuk merr tarifë. Nëse kjo ndryshon, ju njoftojmë paraprakisht.",
         ],
       ] },
       { h: "7. Anulimet", body: [
@@ -244,8 +244,8 @@ const terms: Record<Lang, Doc> = {
         ],
       ] },
       { h: "12. Përgjegjësia", body: [
-        "Platforma ofrohet \"siç është\". Për aq sa lejon ligji shqiptar, The Meowcare nuk mban përgjegjësi për veprimet e Klientëve ose Kujdestarëve, apo për dëme, humbje ose lëndime të kafshëve apo të pronës që lidhen me kujdesin, përveç kur shkaktohen nga pakujdesia jonë e rëndë. Kjo nuk kufizon të drejtat që keni si konsumator sipas ligjit.",
-        "Të dhënat e kontaktit ndahen vetëm pasi një rezervim pranohet. Çdo kontakt, marrëveshje apo pagesë që Klientët dhe Kujdestarët bëjnë jashtë The Meowcare (p.sh. me telefon ose WhatsApp) është përgjegjësia e tyre: The Meowcare nuk është palë në të, nuk mban përgjegjësi për të dhe nuk mund të ndihmojë me mosmarrëveshje, dëme apo humbje që vijnë prej saj.",
+        "Platforma ofrohet \"siç është\". Për aq sa lejon ligji shqiptar, Meowork nuk mban përgjegjësi për veprimet e Klientëve ose Kujdestarëve, apo për dëme, humbje ose lëndime të kafshëve apo të pronës që lidhen me kujdesin, përveç kur shkaktohen nga pakujdesia jonë e rëndë. Kjo nuk kufizon të drejtat që keni si konsumator sipas ligjit.",
+        "Të dhënat e kontaktit ndahen vetëm pasi një rezervim pranohet. Çdo kontakt, marrëveshje apo pagesë që Klientët dhe Kujdestarët bëjnë jashtë Meowork (p.sh. me telefon ose WhatsApp) është përgjegjësia e tyre: Meowork nuk është palë në të, nuk mban përgjegjësi për të dhe nuk mund të ndihmojë me mosmarrëveshje, dëme apo humbje që vijnë prej saj.",
       ] },
       { h: "13. Pezullimi dhe mbyllja e llogarisë", body: [
         `Mund ta fshini llogarinë në çdo kohë te "Llogaria ime", ose duke na shkruar në ${CONTACT_EMAIL}. Mund ta pezullojmë ose mbyllim një llogari që shkel këto kushte, ose t'ia heqim miratimin një Kujdestari që ka dhënë të dhëna të rreme; ju njoftojmë me email, me arsyen dhe si të na kontaktoni.`,
@@ -264,10 +264,10 @@ const terms: Record<Lang, Doc> = {
   en: {
     title: "Terms of Use",
     updated: "Last updated 2 December 2026",
-    intro: "These terms govern the use of The Meowcare. By creating an account, you accept them.",
+    intro: "These terms govern the use of Meowork. By creating an account, you accept them.",
     sections: [
-      { h: "1. About The Meowcare", body: [
-        "The Meowcare, run by [Company legal name], NIPT [NIPT], is a platform that connects cat owners (\"Clients\") with independent cat sitters and groomers (\"Sitters\"; in these terms the word includes groomers) in Albania.",
+      { h: "1. About Meowork", body: [
+        "Meowork, run by [Company legal name], NIPT [NIPT], is a platform that connects cat owners (\"Clients\") with independent cat sitters and groomers (\"Sitters\"; in these terms the word includes groomers) in Albania.",
       ] },
       { h: "2. Our role", body: [
         "We provide the platform where Clients and Sitters find each other. The care agreement is made directly between the Client and the Sitter. We do not provide the care ourselves and we are not the Sitters' employer. Sitters are independent and responsible for their own legal and tax obligations.",
@@ -299,7 +299,7 @@ const terms: Record<Lang, Doc> = {
         [
           "The Client sends a booking request to a Sitter, or posts a job request that Sitters apply to with their price. A booking is confirmed only when the Sitter accepts it, or when the Client picks an application.",
           "The cost shown is an estimate based on the Sitter's prices. The final price is agreed between the Client and the Sitter.",
-          "Payment is made directly between the Client and the Sitter, not through the platform. The Meowcare currently charges no fee. If that changes, we will tell you in advance.",
+          "Payment is made directly between the Client and the Sitter, not through the platform. Meowork currently charges no fee. If that changes, we will tell you in advance.",
         ],
       ] },
       { h: "7. Cancellations", body: [
@@ -337,8 +337,8 @@ const terms: Record<Lang, Doc> = {
         ],
       ] },
       { h: "12. Liability", body: [
-        "The platform is provided \"as is\". To the extent Albanian law allows, The Meowcare is not liable for the actions of Clients or Sitters, or for damage, loss or injury to animals or property connected with the care, except where caused by our gross negligence. This does not limit your rights as a consumer under the law.",
-        "Contact details are shared only once a booking is accepted. Any contact, arrangement or payment that Clients and Sitters make outside The Meowcare (for example by phone or WhatsApp) is their own responsibility: The Meowcare is not a party to it, is not responsible for it, and cannot help with disputes, damage or loss that come from it.",
+        "The platform is provided \"as is\". To the extent Albanian law allows, Meowork is not liable for the actions of Clients or Sitters, or for damage, loss or injury to animals or property connected with the care, except where caused by our gross negligence. This does not limit your rights as a consumer under the law.",
+        "Contact details are shared only once a booking is accepted. Any contact, arrangement or payment that Clients and Sitters make outside Meowork (for example by phone or WhatsApp) is their own responsibility: Meowork is not a party to it, is not responsible for it, and cannot help with disputes, damage or loss that come from it.",
       ] },
       { h: "13. Suspension and closing your account", body: [
         `You can delete your account at any time under "My account", or by writing to ${CONTACT_EMAIL}. We may suspend or close an account that breaks these terms, or withdraw a Sitter's approval if they gave false information; we tell you by email, with the reason and how to contact us.`,

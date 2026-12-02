@@ -72,7 +72,7 @@ export function estimate(s: Sitter, service: SitService, a: string, b: string, c
   return { total, days, units };
 }
 
-const AVATAR_COLORS = ["#c4633c", "#4a5a34", "#9e4827", "#5d61d6", "#6b2c2c", "#8a9b6e", "#b7791f"];
+const AVATAR_COLORS = ["#3b2a1f", "#8a5f36", "#6b4a35", "#557258", "#9a6a4a", "#7a5c48", "#5e4b3c"];
 export function avatarColor(id: string) {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;

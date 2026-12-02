@@ -75,7 +75,7 @@ export function SitterCard({ sitter, rating, service, photos }: { sitter: Sitter
   );
 }
 
-/** The safety points people read before contacting each other outside The Meowcare. */
+/** The safety points people read before contacting each other outside Meowork. */
 export function ContactWarning({ compact, line = "cw.short" }: { compact?: boolean; line?: "cw.short" | "cw.bookings" }) {
   const { t } = useI18n();
   return (

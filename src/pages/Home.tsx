@@ -27,6 +27,17 @@ function PeekingCat() {
     </svg>
   );
 }
+/** Line icons for the service tiles, drawn in the current text colour. */
+function TileIcon({ kind }: { kind: "sitters" | "groomers" | "request" | "hotel" | "transport" }) {
+  const d = {
+    sitters: <><path d="M3.5 11 12 4l8.5 7v9.5h-17Z" /><path d="M12 17.5c-2.6-1.7-3.4-3-2.6-4 .7-.8 1.9-.6 2.6.4.7-1 1.9-1.2 2.6-.4.8 1 0 2.3-2.6 4Z" /></>,
+    groomers: <><circle cx="6.5" cy="6.5" r="2.8" /><circle cx="6.5" cy="17.5" r="2.8" /><path d="M8.6 8.4 20 19M8.6 15.6 20 5" /></>,
+    request: <><rect x="5" y="4.5" width="14" height="16" rx="2.5" /><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h4.5" /></>,
+    transport: <><path d="M4 16.5V12l2-5h12l2 5v4.5" /><path d="M3.5 12h17v4.5h-17zM7 16.5V19M17 16.5V19" /><circle cx="7.5" cy="14.2" r=".6" /><circle cx="16.5" cy="14.2" r=".6" /></>,
+    hotel: <><path d="M3 19V6.5M3 15h18v4M21 15v-2.5a3 3 0 0 0-3-3h-7.5V15" /><circle cx="6.8" cy="11.5" r="1.8" /></>,
+  }[kind];
+  return <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+}
 
 export default function Home() {
   const { t } = useI18n();
@@ -39,6 +50,7 @@ export default function Home() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState<Sort>("rating");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [onlySitting, setOnlySitting] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,6 +79,7 @@ export default function Home() {
       if (city && s.city !== city) return false;
       if (service && priceFor(s, service) == null) return false;
       if (verifiedOnly && !s.verified) return false;
+      if (onlySitting && !s.offers_sitting) return false;
       if (max) {
         const p = priceFor(s, service);
         if (p == null || p > max) return false;
@@ -82,9 +95,13 @@ export default function Home() {
         || (rb?.count ?? 0) - (ra?.count ?? 0)
         || b.created_at.localeCompare(a.created_at);
     });
-  }, [sitters, ratings, city, service, maxPrice, sort, verifiedOnly]);
+  }, [sitters, ratings, city, service, maxPrice, sort, verifiedOnly, onlySitting]);
 
-  const reset = () => { setCity(""); setService(""); setMaxPrice(""); setVerifiedOnly(false); };
+  const reset = () => { setCity(""); setService(""); setMaxPrice(""); setVerifiedOnly(false); setOnlySitting(false); };
+  const showResults = () => resultsRef.current?.scrollIntoView({ behavior: "smooth" });
+  // the tiles toggle: a second click on the active one shows everyone again
+  const pickSitters = () => { const on = !onlySitting; setOnlySitting(on); if (on && service === "grooming") setService(""); if (on) showResults(); };
+  const pickGroomers = () => { const on = service !== "grooming"; setService(on ? "grooming" : ""); if (on) { setOnlySitting(false); showResults(); } };
 
   return (
     <>
@@ -92,7 +109,8 @@ export default function Home() {
         <div className="wrap hero-grid">
           <div className="hero">
             <span className="eyebrow">{t("hero.eyebrow")}</span>
-            <h1>{t("hero.t1")}<em>{t("hero.t2")}</em></h1>
+            {/* one short sentence per line: "Every cat. / Every care. / One place." */}
+            <h1>{t("hero.t1").trim().split(/(?<=\.)\s+/).map((line) => <span className="hero-line" key={line}>{line}</span>)}<em className="hero-line">{t("hero.t2")}</em></h1>
             <p>{t("hero.lead")}</p>
             <ul className="trust">
               {(["trust.1", "trust.2", "trust.3", "trust.4"] as const).map((k) => <li key={k}>{t(k)}</li>)}
@@ -131,6 +149,25 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      <nav className="wrap svc-tiles" aria-label={t("tile.label")}>
+        <button type="button" className="svc-tile" aria-pressed={onlySitting} onClick={pickSitters}>
+          <TileIcon kind="sitters" /><strong>{t("tile.sitters")}</strong><span>{t("tile.sittersP")}</span>
+        </button>
+        <button type="button" className="svc-tile" aria-pressed={service === "grooming"} onClick={pickGroomers}>
+          <TileIcon kind="groomers" /><strong>{t("tile.groomers")}</strong><span>{t("tile.groomersP")}</span>
+        </button>
+        {/* transport is part of the plan but not bookable yet */}
+        <div className="svc-tile soon" aria-disabled="true">
+          <TileIcon kind="transport" /><strong>{t("tile.transport")}</strong><span className="soon-chip">{t("tile.soon")}</span>
+        </div>
+        <a className="svc-tile" href="https://themeowtel.al" target="_blank" rel="noopener">
+          <TileIcon kind="hotel" /><strong>{t("tile.hotel")}</strong><span>{t("tile.hotelP")}</span>
+        </a>
+        <Link className="svc-tile svc-request" to="/requests/new">
+          <TileIcon kind="request" /><strong>{t("tile.request")}</strong><span>{t("tile.requestP")}</span>
+        </Link>
+      </nav>
 
       <div className="wrap" id="resultsTop" ref={resultsRef}>
         <div className="results-head"><h2>{t("results.title")}</h2></div>
