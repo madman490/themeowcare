@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { addDays, avatarColor, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES, todayISO } from "../lib/format";
+import { addDays, avatarColor, locale, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { errorMessage, photoUrl, profilePhotoUrl, supabase } from "../lib/supabase";
 import type { AppNotification, ApplicationStatus, Booking, BookingStatus, ClientPublic, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
@@ -235,6 +235,8 @@ export function notificationText(n: AppNotification, t: ReturnType<typeof useI18
     dates,
     title: d.title ?? d.reason ?? "",
     sender: d.sender_name ?? "",
+    name: d.name ?? "",
+    when: d.at ? new Date(d.at).toLocaleString(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Tirane" }) : "",
   });
 }
 
@@ -295,6 +297,9 @@ export function notificationLink(n: AppNotification): string {
   if (n.kind === "message_new" || n.kind === "chat_report") return `/messages/${(n.data as Record<string, string>).conversation_id}`;
   if (n.kind.startsWith("account_")) return "/account";
   if (n.kind === "booking_problem") return "/admin?tab=bookings";
+  if (n.kind.startsWith("admin_")) return "/admin?tab=accounts";
+  if (n.kind.startsWith("application_")) return "/dashboard";
+  if (n.kind === "welcome_client") return "/profile";
   if (n.kind === "job_application") return "/my?tab=requests";
   if (n.kind === "job_declined") return "/my?tab=jobs";
   if (n.kind === "booking_new" || n.kind === "booking_cancelled" || n.kind === "job_hired") return "/my?tab=bookings";

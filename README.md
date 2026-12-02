@@ -63,6 +63,14 @@ Row Level Security is on for every table (see the migration):
   (`auto_complete_bookings`) completes it 3 days after the end date, unless the client reported a problem
   (`report_booking_problem`), which goes to the admins.
 - Only admins can verify sitters or post updates; nobody can make themselves an admin.
+- After verifying their email, people go through onboarding (`/welcome`): clients add their phone and profile,
+  providers apply at `/apply` in six steps: profile, identity (date of birth 18+, ID front/back, selfie with ID,
+  criminal record certificate, in the private `applicant-docs` bucket), experience answers and optional certificates,
+  at least 3 work photos, proposed interview times, and the agreements. `submit_application` checks it all and moves
+  `draft` to `pending`; the admin reviews it, confirms a time (`admin_schedule_interview`, status `interview`), then
+  approves or rejects (`admin_review_provider`). Until approved a provider is not public, not bookable and can't
+  apply to jobs; rejected ones can edit and submit again. Admins get a
+  notification and an email for sign-ups, applications, chat reports, booking problems and self-deleted accounts.
 - Admin accounts get an admin-only site (`/admin`): Clients and Sitters lists with edit, suspend and delete, plus
   bookings, job requests, conversations, reviews and updates. A suspended account can't sign in (Supabase ban),
   disappears from the site, and nobody can book, apply to or message it (`admin_set_suspended`).

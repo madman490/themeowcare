@@ -3,8 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { fmtClock, fmtDay, fmtStamp, lek, normalizePhone } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { BOOKING_COLUMNS, errorMessage, PHOTO_BUCKET, PROFILE_BUCKET, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
-import type { AdminAccount, Announcement, Booking, BookingStatus, ChatReport, JobRequest, Lang, Profile, Review, Sitter } from "../lib/types";
+import { BOOKING_COLUMNS, DOCS_BUCKET, errorMessage, PHOTO_BUCKET, PROFILE_BUCKET, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
+import type { AdminAccount, Announcement, Booking, BookingStatus, ChatReport, JobRequest, Lang, Profile, ProviderApplication, Review, Sitter } from "../lib/types";
 import { ConfirmButton, Empty, JobPill, Status, StatusPill, Verified } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
 import { GalleryEditor } from "../components/Gallery";
@@ -29,13 +29,14 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
   useEffect(() => {
     (async () => {
       const head = { count: "exact", head: true } as const;
-      const [accounts, bookings, pending, jobs, chats, reports] = await Promise.all([
+      const [accounts, bookings, pending, jobs, chats, reports, apps] = await Promise.all([
         supabase.rpc("admin_accounts"),
         supabase.from("bookings").select("id", head),
         supabase.from("bookings").select("id", head).eq("status", "pending"),
         supabase.from("job_requests").select("id", head).eq("status", "open"),
         supabase.from("conversations").select("id", head),
         supabase.from("chat_reports").select("id", head).is("resolved_at", null),
+        supabase.from("sitters").select("id", head).in("approval_status", ["pending", "interview"]),
       ]);
       const list = (accounts.data as AdminAccount[]) ?? [];
       setN({
@@ -43,6 +44,7 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
         sitters: list.filter((a) => a.is_sitter).length,
         verified: list.filter((a) => a.verified).length,
         suspended: list.filter((a) => a.suspended_at).length,
+        applications: apps.count ?? 0,
         bookings: bookings.count ?? 0, pending: pending.count ?? 0, jobs: jobs.count ?? 0,
         chats: chats.count ?? 0, reports: reports.count ?? 0,
       });
@@ -58,6 +60,7 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
       {stat("clients", t("adm.clients"), "accounts")}
       {stat("sitters", t("adm.sitters"), "accounts")}
       {stat("verified", t("adm.verified"), "accounts")}
+      {stat("applications", t("adm.appsN"), "accounts")}
       {stat("suspended", t("adm.suspendedN"), "accounts")}
       {stat("bookings", t("adm.bookings"), "bookings")}
       {stat("pending", t("adm.pendingN"), "bookings")}
@@ -97,7 +100,7 @@ function SuspendForm({ account, onDone }: { account: AdminAccount; onDone: () =>
   );
 }
 
-function AccountRow({ a, onChange, onEdit }: { a: AdminAccount; onChange: () => void; onEdit: () => void }) {
+function AccountRow({ a, onChange, onEdit, approval }: { a: AdminAccount; onChange: () => void; onEdit: () => void; approval?: Sitter["approval_status"] }) {
   const { t, lang } = useI18n();
   const [error, setError] = useState("");
 
@@ -110,8 +113,14 @@ function AccountRow({ a, onChange, onEdit }: { a: AdminAccount; onChange: () => 
       const { data: files } = await supabase.storage.from(PHOTO_BUCKET).list(a.id);
       if (files?.length) await supabase.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${a.id}/${f.name}`));
     }
+    // work photos sit one folder deeper ("<id>/gallery/")
+    const { data: gallery } = await supabase.storage.from(PHOTO_BUCKET).list(`${a.id}/gallery`);
+    if (gallery?.length) await supabase.storage.from(PHOTO_BUCKET).remove(gallery.map((f) => `${a.id}/gallery/${f.name}`));
     const { data: own } = await supabase.storage.from(PROFILE_BUCKET).list(a.id);
     if (own?.length) await supabase.storage.from(PROFILE_BUCKET).remove(own.map((f) => `${a.id}/${f.name}`));
+    // identity documents and certificates go with the account
+    const { data: docs } = await supabase.storage.from(DOCS_BUCKET).list(a.id);
+    if (docs?.length) await supabase.storage.from(DOCS_BUCKET).remove(docs.map((f) => `${a.id}/${f.name}`));
     // the person gets an email with this reason
     const { error: e } = await supabase.rpc("admin_delete_account", { p_user: a.id, p_reason: reason.trim() || null });
     if (e) return setError(errorMessage(e));
@@ -132,6 +141,8 @@ function AccountRow({ a, onChange, onEdit }: { a: AdminAccount; onChange: () => 
         {a.verified && <> <Verified /></>}
         {a.is_sitter && !a.is_listed && <span className="chip off" style={{ marginLeft: 6 }}>{t("adm.hidden")}</span>}
         {a.suspended_at && <span className="chip off" style={{ marginLeft: 6 }}>{t("adm.suspendedChip")}</span>}
+        {(approval === "pending" || approval === "interview") && <span className="chip new" style={{ marginLeft: 6 }}>{t("adm.pendingChip")}</span>}
+        {approval === "rejected" && <span className="chip off" style={{ marginLeft: 6 }}>{t("adm.rejectedChip")}</span>}
         {a.is_admin && <span className="chip skill" style={{ marginLeft: 6 }}>{t("nav.admin")}</span>}
         <div className="muted adm-meta">
           {a.email}{a.phone ? ` · +${a.phone}` : ""}{a.sitter_city ? ` · ${a.sitter_city}` : ""}
@@ -165,12 +176,102 @@ function AccountRow({ a, onChange, onEdit }: { a: AdminAccount; onChange: () => 
   );
 }
 
-/** Edit one account: their details, and for sitters their public profile, prices and availability. */
-function AccountEditor({ id, onBack }: { id: string; onBack: () => void }) {
+/** An admin reads a provider's application: documents, answers, photos, proposed times; confirms an interview and decides. */
+function ApplicationReview({ sitter, onChange }: { sitter: Sitter; onChange: () => void }) {
+  const { t, lang } = useI18n();
+  const [app, setApp] = useState<ProviderApplication | null | undefined>(undefined);
+  const [photos, setPhotos] = useState(0);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const [a, p] = await Promise.all([
+      supabase.from("provider_applications").select("*").eq("id", sitter.id).maybeSingle(),
+      supabase.from("provider_photos").select("id", { count: "exact", head: true }).eq("sitter_id", sitter.id),
+    ]);
+    setApp((a.data as ProviderApplication) ?? null);
+    setPhotos(p.count ?? 0);
+  }, [sitter.id]);
+  useEffect(() => { load(); }, [load]);
+
+  async function open(path: string) {
+    const { data } = await supabase.storage.from(DOCS_BUCKET).createSignedUrl(path, 120);
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener");
+  }
+  async function confirm(at: string) {
+    const { error: e } = await supabase.rpc("admin_schedule_interview", { p_sitter: sitter.id, p_at: at });
+    if (e) return setError(errorMessage(e));
+    onChange(); load();
+  }
+  async function review(approve: boolean) {
+    const { error: e } = await supabase.rpc("admin_review_provider", { p_sitter: sitter.id, p_approve: approve, p_note: approve ? null : reason.trim() || null });
+    if (e) return setError(errorMessage(e));
+    setRejecting(false); onChange(); load();
+  }
+
+  if (app === undefined) return <p className="muted">{t("loading")}</p>;
+  if (app === null) return <p className="muted">{t("adm.noApplication")}</p>;
+  const when = (iso: string) => new Date(iso).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Tirane" });
+  const age = app.date_of_birth ? Math.floor((Date.now() - new Date(app.date_of_birth).getTime()) / (365.25 * 86400000)) : null;
+  const docs: [string, string | null][] = [[t("app.idFront"), app.id_front_path], [t("app.idBack"), app.id_back_path], [t("app.selfie"), app.selfie_path], [t("app.record"), app.record_path]];
+  const keys = ["experience", "not_eating", "medication", "escape", "grooming_stress"] as const;
+  const decidable = sitter.approval_status === "pending" || sitter.approval_status === "interview";
+
+  return (
+    <div className="panel" style={{ marginTop: 0 }}>
+      <div className="actions">
+        <span className={"chip " + (sitter.approval_status === "approved" ? "skill" : sitter.approval_status === "rejected" ? "off" : "new")}>{t(({ draft: "adm.draftChip", pending: "adm.pendingChip", interview: "adm.interviewChip", approved: "adm.approvedChip", rejected: "adm.rejectedChip" } as const)[sitter.approval_status])}</span>
+        {app.submitted_at && <span className="muted">{t("adm.submittedOn", { date: fmtStamp(app.submitted_at, lang) })}</span>}
+        {app.date_of_birth && <span className="muted">{t("adm.age", { n: age ?? "?" })} · {fmtStamp(app.date_of_birth, lang)}</span>}
+        <span className="muted">{t("adm.photosN", { n: photos })}</span>
+      </div>
+      <h3>{t("adm.docs")}</h3>
+      {docs.map(([label, p]) => (
+        <div className="doc-row" key={label}>
+          <span>{label}</span>
+          {p ? <button className="btn btn-ghost btn-sm" type="button" onClick={() => open(p)}>{t("app.view")}</button> : <span className="muted">—</span>}
+        </div>
+      ))}
+      {app.cert_paths.map((p, i) => (
+        <div className="doc-row" key={p}><span>📎 {i + 1}</span><button className="btn btn-ghost btn-sm" type="button" onClick={() => open(p)}>{t("app.view")}</button></div>
+      ))}
+      <h3>{t("adm.answers")}</h3>
+      {keys.filter((k) => app.answers[k]).map((k) => (
+        <div key={k} className="adm-answer"><strong>{t(`app.q.${k}`)}</strong><p>{app.answers[k]}</p></div>
+      ))}
+      <h3>{t("adm.slots")} {app.interview_mode && <span className="muted">· {t(`app.mode.${app.interview_mode}`)}</span>}</h3>
+      {app.interview_at && <div className="notice" style={{ margin: 0 }}>📅 {when(app.interview_at)}</div>}
+      {app.interview_slots.map((s) => (
+        <div className="doc-row" key={s}>
+          <span>{when(s)}</span>
+          {decidable && app.interview_at !== s && <button className="btn btn-sm" type="button" onClick={() => confirm(s)}>{t("adm.confirmSlot")}</button>}
+        </div>
+      ))}
+      {error && <div className="warn">{error}</div>}
+      {decidable && (
+        <div className="actions">
+          <button className="btn" type="button" onClick={() => review(true)}>✓ {t("adm.approve")}</button>
+          {!rejecting && <button className="btn btn-danger" type="button" onClick={() => setRejecting(true)}>{t("adm.reject")}</button>}
+          {rejecting && (
+            <div className="suspend-form">
+              <input maxLength={500} placeholder={t("adm.suspendReason")} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button className="btn btn-danger btn-sm" type="button" onClick={() => review(false)}>{t("adm.rejectConfirm")}</button>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => setRejecting(false)}>{t("chat.cancel")}</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Edit one account: their details, and for providers their application, public profile, prices and availability. */
+function AccountEditor({ id, onBack, initialPart = "details" }: { id: string; onBack: () => void; initialPart?: "details" | "application" }) {
   const { t } = useI18n();
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [sitter, setSitter] = useState<Sitter | null>(null);
-  const [part, setPart] = useState<"details" | "sitter" | "avail" | "gallery">("details");
+  const [part, setPart] = useState<"details" | "application" | "sitter" | "avail" | "gallery">(initialPart);
   const [f, setF] = useState({ full_name: "", phone: "", language: "sq" as Lang, email_notifications: true });
   const [msg, setMsg] = useState<Msg>(null);
 
@@ -210,9 +311,9 @@ function AccountEditor({ id, onBack }: { id: string; onBack: () => void }) {
       {profile.suspended_at && <div className="notice">{t("adm.suspendedChip")}{profile.suspended_reason ? ` · ${profile.suspended_reason}` : ""}</div>}
       {sitter && (
         <nav className="subtabs">
-          {(["details", "sitter", "avail", "gallery"] as const).map((k) => (
+          {(["application", "details", "sitter", "avail", "gallery"] as const).map((k) => (
             <button key={k} type="button" aria-selected={part === k} onClick={() => { setPart(k); setMsg(null); }}>
-              {t(k === "details" ? "adm.details" : k === "sitter" ? "dash.profile" : k === "avail" ? "dash.avail" : "gal.tab")}
+              {t(k === "application" ? "adm.application" : k === "details" ? "adm.details" : k === "sitter" ? "dash.profile" : k === "avail" ? "dash.avail" : "gal.tab")}
             </button>
           ))}
         </nav>
@@ -233,6 +334,27 @@ function AccountEditor({ id, onBack }: { id: string; onBack: () => void }) {
       {part === "sitter" && sitter && <SitterForm key={sitter.id} existing={sitter} ownerId={id} onSaved={load} />}
       {part === "avail" && sitter && <Availability sitter={sitter} />}
       {part === "gallery" && sitter && <GalleryEditor sitterId={sitter.id} />}
+      {part === "application" && sitter && <ApplicationReview sitter={sitter} onChange={load} />}
+    </div>
+  );
+}
+
+type Approval = Pick<Sitter, "approval_status" | "approval_note">;
+
+/** A submitted application: open it to read the documents, set the interview and decide. */
+function ApplicationRow({ a, status, onReview }: { a: AdminAccount; status: Sitter["approval_status"]; onReview: () => void }) {
+  const { t, lang } = useI18n();
+  return (
+    <div className="row adm-account">
+      <div>
+        <strong>{a.sitter_name ?? a.full_name}</strong> <span className="chip new">{status === "interview" ? t("adm.interviewChip") : t("adm.pendingChip")}</span>
+        <div className="muted adm-meta">{a.email}{a.phone ? ` · +${a.phone}` : ""}{a.sitter_city ? ` · ${a.sitter_city}` : ""}</div>
+        <div className="muted adm-meta">{t("adm.joined")} {fmtStamp(a.created_at, lang)}</div>
+      </div>
+      <div className="actions">
+        <button className="btn btn-sm" type="button" onClick={onReview}>{t("adm.review")}</button>
+        <Link className="btn btn-ghost btn-sm" to={`/sitter/${a.id}`}>{t("adm.open")}</Link>
+      </div>
     </div>
   );
 }
@@ -241,14 +363,19 @@ function Accounts() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const [list, setList] = useState<AdminAccount[] | null>(null);
+  const [approval, setApproval] = useState<Map<string, Approval>>(new Map());
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const editing = params.get("edit");
 
   const load = useCallback(async () => {
-    const { data, error: e } = await supabase.rpc("admin_accounts");
-    if (e) setError(errorMessage(e));
-    setList((data as AdminAccount[]) ?? []);
+    const [acc, st] = await Promise.all([
+      supabase.rpc("admin_accounts"),
+      supabase.from("sitters").select("id, approval_status, approval_note"),
+    ]);
+    if (acc.error) setError(errorMessage(acc.error));
+    setList((acc.data as AdminAccount[]) ?? []);
+    setApproval(new Map(((st.data as unknown as (Approval & { id: string })[]) ?? []).map((s) => [s.id, s])));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -257,7 +384,7 @@ function Accounts() {
     return (list ?? []).filter((a) => !s || [a.full_name, a.sitter_name, a.email, a.phone, a.sitter_city].some((v) => v?.toLowerCase().includes(s)));
   }, [list, q]);
 
-  if (editing) return <AccountEditor id={editing} onBack={() => { setParams({ tab: "accounts" }); load(); }} />;
+  if (editing) return <AccountEditor id={editing} initialPart={params.get("part") === "application" ? "application" : "details"} onBack={() => { setParams({ tab: "accounts" }); load(); }} />;
   if (list == null) return <p className="muted">{t("loading")}</p>;
 
   const groups: [string, AdminAccount[]][] = [
@@ -265,16 +392,26 @@ function Accounts() {
     [t("adm.sitters"), shown.filter((a) => a.is_sitter)],
     [t("adm.admins"), shown.filter((a) => a.is_admin && !a.is_sitter)],
   ];
+  // submitted applications and scheduled interviews; unfinished drafts only as a count
+  const waiting = (list ?? []).filter((a) => ["pending", "interview"].includes(approval.get(a.id)?.approval_status ?? ""));
+  const drafts = (list ?? []).filter((a) => approval.get(a.id)?.approval_status === "draft").length;
   return (
     <>
       {error && <div className="notice">{error}</div>}
+      {/* applications first: every provider waits here until approved */}
+      <section className="panel adm-group adm-applications">
+        <h2>{t("adm.applications")} <span className="muted">({waiting.length})</span></h2>
+        {waiting.length === 0 && <p className="muted" style={{ margin: 0 }}>{t("adm.noApplications")}</p>}
+        {waiting.map((a) => <ApplicationRow key={a.id} a={a} status={approval.get(a.id)!.approval_status} onReview={() => setParams({ tab: "accounts", edit: a.id, part: "application" })} />)}
+        {drafts > 0 && <p className="muted" style={{ margin: 0 }}>{t("adm.draftsN", { n: drafts })}</p>}
+      </section>
       <input className="adm-search" type="search" placeholder={t("adm.search")} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="adm-columns">
         {groups.map(([title, rows]) => (
           <section className="panel adm-group" key={title}>
             <h2>{title} <span className="muted">({rows.length})</span></h2>
             {rows.length === 0 && <p className="muted" style={{ margin: 0 }}>{t("adm.none")}</p>}
-            {rows.map((a) => <AccountRow key={a.id} a={a} onChange={load} onEdit={() => setParams({ tab: "accounts", edit: a.id })} />)}
+            {rows.map((a) => <AccountRow key={a.id} a={a} approval={approval.get(a.id)?.approval_status} onChange={load} onEdit={() => setParams({ tab: "accounts", edit: a.id })} />)}
           </section>
         ))}
       </div>

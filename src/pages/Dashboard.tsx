@@ -278,7 +278,8 @@ export function SitterForm({ existing, onSaved, ownerId }: { existing: Sitter | 
     // an existing profile is updated (that's what lets an admin save someone else's); a new one is created
     const { error } = existing
       ? await supabase.from("sitters").update({ ...row, id: undefined }).eq("id", userId!)
-      : await supabase.from("sitters").upsert(row);
+      // a plain insert: an upsert has to read the written values back, and nobody may read the WhatsApp column
+      : await supabase.from("sitters").insert(row);
     // grooming prices live in their own table: keep the ticked ones, remove the rest
     let groomError = null;
     if (!error) {
@@ -418,6 +419,24 @@ function News() {
   );
 }
 
+// ------------------------------------------------------------------ application status
+/** Pending: being reviewed, not public yet. Rejected: the reason, and a way to send it again. */
+function ApprovalBanner({ sitter }: { sitter: Sitter; onChange?: () => void }) {
+  const { t } = useI18n();
+  if (sitter.approval_status === "approved") return null;
+  if (sitter.approval_status === "pending" || sitter.approval_status === "interview") {
+    return <div className="notice" style={{ marginTop: 12 }}>⏳ {t("appr.pending")} <Link to="/apply">{t("app.title")}</Link></div>;
+  }
+  // a draft, or a rejected application to fix and send again: both continue in the application
+  return (
+    <div className="notice" style={{ marginTop: 12, display: "grid", gap: 8 }}>
+      <strong>{sitter.approval_status === "rejected" ? t("appr.rejected") : t("app.status.draft")}</strong>
+      {sitter.approval_status === "rejected" && sitter.approval_note && <span>{t("appr.reason")} {sitter.approval_note}</span>}
+      <div className="actions"><Link className="btn btn-sm" to="/apply">{t("app.continue")}</Link></div>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ page
 function DashboardInner() {
   const { t } = useI18n();
@@ -448,6 +467,7 @@ function DashboardInner() {
     <div className="wrap join">
       <h1 className="page-title">{t("dash.title")}</h1>
       <p className="muted">{t("dash.lead")}</p>
+      <ApprovalBanner sitter={mySitter} onChange={refreshSitter} />
       {mySitter.verified ? (
         <div className="note" style={{ marginTop: 12 }}><Verified long /><div style={{ marginTop: 6 }}>{t("dash.isVerified")}</div></div>
       ) : (

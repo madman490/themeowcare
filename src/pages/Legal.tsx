@@ -15,7 +15,7 @@ const CONTACT_PHONE = "+355 68 990 0950";
 const privacy: Record<Lang, Doc> = {
   sq: {
     title: "Politika e Privatësisë",
-    updated: "Përditësuar më 26 nëntor 2026",
+    updated: "Përditësuar më 1 dhjetor 2026",
     intro: "Kjo politikë shpjegon cilat të dhëna personale mbledh The Meowcare, pse i mbledh, kush i sheh dhe cilat janë të drejtat tuaja.",
     sections: [
       { h: "1. Kush jemi", body: [
@@ -25,6 +25,7 @@ const privacy: Record<Lang, Doc> = {
         [
           "Llogaria: emri, email-i, fjalëkalimi (ruhet i koduar; ne nuk e shohim), gjuha, preferenca për email-e dhe, nëse e jepni, numri i telefonit.",
           "Profili i kujdestarit (publik): emri që shfaqet, fotoja, qyteti dhe lagjet, përshkrimi, përvoja, gjuhët, aftësitë, çmimet, ditët e punës dhe statusi i verifikimit. Numri i WhatsApp nuk është publik.",
+          "Aplikimi i kujdestarit ose groomer-it (privat): data e lindjes, foto e kartës së identitetit ose pasaportës, një selfie me dokumentin, dëshmia e penalitetit, certifikatat, përgjigjet për përvojën, oraret e propozuara për intervistë dhe pranimi i rregullave. Këto i shohin vetëm aplikanti dhe administratorët tanë, përdoren vetëm për verifikim dhe fshihen bashkë me llogarinë.",
           "Rezervimet: shërbimi, datat, numri i maceve, nëse macja merr ilaçe, shënimet për macen, emri dhe telefoni juaj, kostoja e përafërt dhe statusi.",
           "Mesazhet: teksti, fotot dhe videot që dërgoni në një bisedë, me orën dhe nëse janë lexuar. Ruhen për sa kohë ekzistojnë të dy llogaritë.",
           "Vlerësimet: yjet, teksti dhe emri juaj i parë.",
@@ -84,7 +85,7 @@ const privacy: Record<Lang, Doc> = {
   },
   en: {
     title: "Privacy Policy",
-    updated: "Last updated 26 November 2026",
+    updated: "Last updated 1 December 2026",
     intro: "This policy explains what personal data The Meowcare collects, why, who sees it and what your rights are.",
     sections: [
       { h: "1. Who we are", body: [
@@ -94,6 +95,7 @@ const privacy: Record<Lang, Doc> = {
         [
           "Account: name, email, password (stored encrypted; we never see it), language, email preference and, if you give it, your phone number.",
           "Sitter profile (public): display name, photo, city and neighbourhoods, description, experience, languages, skills, prices, working days and verification status. The WhatsApp number is not public.",
+          "Sitter or groomer application (private): date of birth, a photo of the ID card or passport, a selfie holding the document, the criminal record certificate, certificates, answers about experience, proposed interview times and agreement to our rules. Only the applicant and our admins see these; they are used only for verification and are deleted with the account.",
           "Bookings: service, dates, number of cats, whether the cat takes medication, notes about your cat, your name and phone, estimated cost and status.",
           "Messages: the text, photos and videos you send in a conversation, with the time and whether they have been read. They are kept while both accounts exist.",
           "Reviews: stars, text and your first name.",

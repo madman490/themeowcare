@@ -193,6 +193,18 @@ function JobsInner() {
     );
   }
 
+  // job requests open up once the application is approved
+  if (mySitter.approval_status !== "approved") {
+    return (
+      <div className="wrap join">
+        <h1 className="page-title">{t("jobs.title")}</h1>
+        <div className="spacer" />
+        <Empty title={mySitter.approval_status === "rejected" ? t("appr.rejected") : t("adm.pendingChip")} text={t("appr.jobs")}
+          action={<Link className="btn" to="/apply">{mySitter.approval_status === "draft" || mySitter.approval_status === "rejected" ? t("app.continue") : t("app.title")}</Link>} />
+      </div>
+    );
+  }
+
   const live = applied.filter((a) => a.request);
   return (
     <div className="wrap join">

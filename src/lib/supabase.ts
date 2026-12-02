@@ -8,6 +8,19 @@ if (!url || !key) {
   throw new Error("Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. See .env");
 }
 
+/**
+ * If an email link (confirm sign-up, reset password) came back with an error, e.g. it was already used
+ * or expired, Supabase puts it in the address after "#". Read it before the client clears the address.
+ */
+export const authLinkError: string | null = (() => {
+  try {
+    const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    return h.get("error_code") || h.get("error") || null;
+  } catch {
+    return null;
+  }
+})();
+
 export const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
@@ -23,7 +36,8 @@ export const CHAT_MAX_BYTES = 50 * 1024 * 1024;
 export const SITTER_COLUMNS =
   "id, display_name, tagline, bio, city, areas, years_experience, max_cats, languages, skills, has_own_cats, " +
   "works_holidays, is_listed, price_short, price_long, price_night, price_meds, extra_cat_price, weekdays, " +
-  "verified, photo_path, created_at, updated_at, offers_sitting, offers_grooming, groom_at_home, groom_at_place, groom_place_area";
+  "verified, photo_path, created_at, updated_at, offers_sitting, offers_grooming, groom_at_home, groom_at_place, groom_place_area, " +
+  "approval_status, approval_note, reviewed_at";
 export const BOOKING_COLUMNS =
   "id, client_id, sitter_id, service, start_date, end_date, cats, visits_per_day, medication, client_name, " +
   "notes, estimated_total, status, request_id, created_at, updated_at, appointment_time, grooming_services, location, " +
@@ -88,3 +102,6 @@ export async function clientPublic(ids: string[]): Promise<Map<string, ClientPub
   const { data } = await supabase.rpc("client_public", { p_ids: [...new Set(ids)] });
   return new Map(((data as ClientPublic[]) ?? []).map((c) => [c.id, c]));
 }
+
+/** Private bucket for applicants' documents (ID, selfie, criminal record, certificates): applicant and admins only. */
+export const DOCS_BUCKET = "applicant-docs";

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { normalizePhone } from "../lib/format";
 import { useI18n } from "../lib/i18n";
-import { errorMessage, PHOTO_BUCKET, PROFILE_BUCKET, supabase } from "../lib/supabase";
+import { DOCS_BUCKET, errorMessage, PHOTO_BUCKET, PROFILE_BUCKET, supabase } from "../lib/supabase";
 import type { Lang } from "../lib/types";
 import { Status } from "../components/ui";
 import RequireLogin from "../components/RequireLogin";
@@ -79,8 +79,13 @@ function DeleteAccount() {
       if (files?.length) await supabase.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${userId}/${f.name}`));
     }
     if (userId) {
+      // work photos sit one folder deeper ("<id>/gallery/")
+      const { data: gallery } = await supabase.storage.from(PHOTO_BUCKET).list(`${userId}/gallery`);
+      if (gallery?.length) await supabase.storage.from(PHOTO_BUCKET).remove(gallery.map((f) => `${userId}/gallery/${f.name}`));
       const { data: own } = await supabase.storage.from(PROFILE_BUCKET).list(userId);
       if (own?.length) await supabase.storage.from(PROFILE_BUCKET).remove(own.map((f) => `${userId}/${f.name}`));
+      const { data: docs } = await supabase.storage.from(DOCS_BUCKET).list(userId);
+      if (docs?.length) await supabase.storage.from(DOCS_BUCKET).remove(docs.map((f) => `${userId}/${f.name}`));
     }
     const { error } = await supabase.rpc("delete_my_account");
     if (error) {

@@ -43,8 +43,8 @@ export default function Login() {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) setMsg({ ok: false, text: errorMessage(error) });
     } else {
-      // just an account: offering services is chosen later ("Offer your services")
-      const target = next;
+      // the confirmation link (or an immediate session) leads to onboarding: client or provider
+      const target = "/welcome";
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,

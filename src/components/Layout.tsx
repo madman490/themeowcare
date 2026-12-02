@@ -129,6 +129,10 @@ export default function Layout() {
   const clientOnly = /^\/(my|jobs|dashboard|bookings|requests)(\/|$)/.test(pathname) || pathname === "/messages";
   if (isAdmin && clientOnly) return <Navigate to="/admin" replace />;
 
+  // new accounts choose what they're here for first (onboarding); only the welcome, legal and account pages stay open
+  const openWhileOnboarding = /^\/(welcome|login|reset-password|privacy|terms|account)(\/|$)/.test(pathname);
+  if (profile && !profile.onboarded_at && !isAdmin && !openWhileOnboarding) return <Navigate to="/welcome" replace />;
+
   // a suspended account: its session can outlive the suspension by up to an hour, so show why and let them log out
   if (profile?.suspended_at) return <Suspended reason={profile.suspended_reason} />;
 

@@ -202,6 +202,91 @@ function render(n: NotificationRow, lang: Lang): { subject: string; lines: strin
         cta: sq ? "Hap bisedën" : "Open conversation",
         link: `${SITE_URL}/messages/${d.conversation_id}`,
       };
+    case "welcome_client":
+      return {
+        subject: sq ? `Mirë se vini në The Meowcare, ${d.name}!` : `Welcome to The Meowcare, ${d.name}!`,
+        lines: [
+          sq ? "Llogaria juaj është gati. Tani mund të gjeni kujdestarë dhe groomer-a vetëm për mace, të krahasoni profilet dhe çmimet, dhe t'i rezervoni." : "Your account is ready. You can now find cats-only sitters and groomers, compare their profiles and prices, and book them.",
+          sq ? "Nuk keni kohë të zgjidhni? Postoni një kërkesë dhe lërini ata të aplikojnë." : "No time to choose? Post a request and let them apply.",
+          contactLine(sq, sq ? "Për çdo pyetje" : "If you have any questions"),
+        ],
+        cta: sq ? "Gjej kujdestar" : "Find a sitter",
+        link: `${SITE_URL}/`,
+      };
+    case "application_received":
+      return {
+        subject: sq ? "E morëm aplikimin tuaj" : "We received your application",
+        lines: [
+          sq ? `Faleminderit, ${d.sitter_name}! Aplikimi juaj për të ofruar shërbime në The Meowcare u mor.` : `Thank you, ${d.sitter_name}! We received your application to offer services on The Meowcare.`,
+          sq ? "Ekipi ynë do ta shqyrtojë së shpejti. Profili juaj bëhet publik pasi të miratohet; do t'ju njoftojmë me email." : "Our team will review it soon. Your profile goes public once it's approved; we'll let you know by email.",
+          sq ? "Ndërkohë mund të shtoni foto pune dhe ditët kur jeni të lirë." : "Meanwhile you can add work photos and the days you're free.",
+        ],
+        cta: sq ? "Hap profilin tim" : "Open My Profile",
+        link: `${SITE_URL}/dashboard`,
+      };
+    case "application_interview": {
+      const when = d.at ? new Date(String(d.at)).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Tirane" }) : "";
+      const how = d.mode === "video" ? (sq ? "me video-thirrje (ju dërgojmë lidhjen)" : "by video call (we'll send you the link)") : (sq ? "personalisht" : "in person");
+      return {
+        subject: sq ? "Intervista juaj në The Meowcare u caktua" : "Your The Meowcare interview is set",
+        lines: [
+          sq ? `${d.sitter_name}, faleminderit për aplikimin! Takohemi ${how}:` : `${d.sitter_name}, thank you for applying! We'll meet ${how}:`,
+          `📅 ${when}`,
+          contactLine(sq, sq ? "Nëse nuk mundeni në këtë orë" : "If this time doesn't work for you"),
+        ],
+        cta: sq ? "Hap aplikimin" : "Open my application",
+        link: `${SITE_URL}/apply`,
+      };
+    }
+    case "application_approved":
+      return {
+        subject: sq ? "Aplikimi juaj u miratua!" : "Your application was approved!",
+        lines: [
+          sq ? `Urime, ${d.sitter_name}! Profili juaj tani është publik në The Meowcare.` : `Congratulations, ${d.sitter_name}! Your profile is now public on The Meowcare.`,
+          sq ? "Klientët mund t'ju rezervojnë dhe ju mund të aplikoni për kërkesat e hapura." : "Clients can book you, and you can apply to open requests.",
+        ],
+        cta: sq ? "Gjej punë" : "Find jobs",
+        link: `${SITE_URL}/jobs`,
+      };
+    case "application_rejected":
+      return {
+        subject: sq ? "Aplikimi juaj nuk u miratua" : "Your application wasn't approved",
+        lines: [
+          sq ? `${d.sitter_name}, aplikimi juaj në The Meowcare nuk u miratua këtë herë.` : `${d.sitter_name}, your application on The Meowcare wasn't approved this time.`,
+          d.reason ? `${sq ? "Arsyeja" : "Reason"}: ${d.reason}` : (sq ? "Nuk u dha një arsye." : "No reason was given."),
+          sq ? "Mund ta përditësoni profilin dhe ta dërgoni sërish nga faqja juaj." : "You can update your profile and send it again from your page.",
+          contactLine(sq, sq ? "Për më shumë informacion" : "For more information"),
+        ],
+        cta: sq ? "Hap profilin tim" : "Open My Profile",
+        link: `${SITE_URL}/dashboard`,
+      };
+    case "admin_new_user":
+      return {
+        subject: `${sq ? "Llogari e re" : "New account"}: ${d.name || d.email}`,
+        lines: [`${d.name || "—"} · ${d.email ?? ""}`, sq ? "Sapo u regjistrua në The Meowcare." : "Just signed up on The Meowcare."],
+        cta: sq ? "Hap llogaritë" : "Open accounts",
+        link: `${SITE_URL}/admin?tab=accounts`,
+      };
+    case "admin_new_application":
+    case "admin_application_resubmitted":
+      return {
+        subject: n.kind === "admin_new_application"
+          ? `${sq ? "Aplikim i ri" : "New application"}: ${d.sitter_name}`
+          : `${d.sitter_name} ${sq ? "e dërgoi sërish aplikimin" : "resubmitted their application"}`,
+        lines: [
+          `${d.sitter_name} · ${d.city ?? ""}`,
+          sq ? "Shqyrtojeni dhe miratojeni ose refuzojeni te paneli i adminit." : "Review it and approve or reject it in the admin panel.",
+        ],
+        cta: sq ? "Shqyrto aplikimin" : "Review application",
+        link: `${SITE_URL}/admin?tab=accounts`,
+      };
+    case "admin_account_deleted":
+      return {
+        subject: `${d.name || d.email} ${sq ? "fshiu llogarinë" : "deleted their account"}`,
+        lines: [`${d.name || "—"} · ${d.email ?? ""}`, d.was_provider ? (sq ? "Ishte kujdestar/groomer." : "They were a sitter/groomer.") : (sq ? "Ishte klient." : "They were a client.")],
+        cta: sq ? "Hap paneli" : "Open admin panel",
+        link: `${SITE_URL}/admin?tab=accounts`,
+      };
     case "booking_done_by_sitter":
       return {
         subject: sq ? `${d.sitter_name} e shënoi rezervimin si të përfunduar` : `${d.sitter_name} marked your booking as completed`,
@@ -283,11 +368,14 @@ Deno.serve(async (req) => {
 
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   // account notices (suspended, reactivated, deleted) always go out, whatever the email setting
-  const accountNotice = n.kind.startsWith("account_");
+  const accountNotice = /^(account_|admin_|application_|welcome_)/.test(n.kind);
   const { data: profile } = await admin.from("profiles").select("language, email_notifications").eq("id", n.user_id).maybeSingle();
   if (!accountNotice && !profile?.email_notifications) return new Response("emails off", { status: 200 });
-  // a deleted account is gone by now, so its notice carries the address and language itself
-  let to = typeof n.data.email === "string" ? n.data.email : undefined;
+  // A suspended (banned) or deleted account can't be looked up, so those notices carry the recipient's own
+  // address. Only them: in admin alerts, "email" is the address of the person the alert is ABOUT, and the
+  // email must go to the admin the notice belongs to.
+  const ownAddress = ["account_suspended", "account_reactivated", "account_deleted"].includes(n.kind);
+  let to = ownAddress && typeof n.data.email === "string" ? n.data.email : undefined;
   if (!to) {
     const { data: userData } = await admin.auth.admin.getUserById(n.user_id);
     to = userData?.user?.email;

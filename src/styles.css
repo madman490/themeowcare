@@ -455,3 +455,30 @@ a.icon-btn { text-decoration: none; }
 .gal-edit img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
 .gal-edit input { border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 10px; font: inherit; background: var(--bg); color: var(--ink); }
 label.btn.is-disabled { opacity: .45; cursor: not-allowed; }
+
+/* ===== Welcome / onboarding ===== */
+.welcome { display: grid; gap: 12px; }
+.welcome-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.welcome-choice { text-align: left; border: 2px solid var(--line); background: var(--card); border-radius: 22px; padding: 22px; display: grid; gap: 8px; cursor: pointer; font: inherit; color: var(--ink); box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
+.welcome-choice strong { font-family: var(--font-display); font-size: 1.25rem; }
+.welcome-choice span { color: var(--muted); }
+.welcome-choice:hover { border-color: var(--honey); transform: translateY(-2px); }
+@media (max-width: 640px) { .welcome-choices { grid-template-columns: 1fr; } }
+.adm-applications { margin-bottom: 16px; box-shadow: inset 0 0 0 2px var(--honey), var(--shadow); }
+.chip.new { background: var(--honey-soft); color: var(--ink); font-weight: 600; }
+
+/* ===== Provider application ===== */
+.apply-steps { list-style: none; padding: 0; margin: 18px 0 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+.apply-steps button { border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px 7px 7px; font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.apply-steps button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.apply-steps .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--honey-soft); color: var(--ink); font-size: .8rem; }
+.apply-steps button.on .num { background: var(--honey); }
+.apply-body { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 20px; }
+.apply-nav { border-top: 1px solid var(--line); padding-top: 14px; }
+.apply-status.st-approved { background: var(--olive-soft); }
+.apply-status.st-interview, .apply-status.st-pending { background: var(--honey-soft); }
+.doc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.doc-ok { color: var(--olive); font-weight: 700; font-size: .88rem; }
+
+.adm-answer { display: grid; gap: 4px; margin-bottom: 10px; }
+.adm-answer p { margin: 0; white-space: pre-wrap; }

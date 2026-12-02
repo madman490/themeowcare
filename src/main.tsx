@@ -16,6 +16,8 @@ import { NewRequest } from "./pages/Requests";
 import MyDashboard from "./pages/MyDashboard";
 import Messages from "./pages/Messages";
 import ProfileEditor, { ClientPublicPage } from "./pages/ClientProfile";
+import Welcome from "./pages/Welcome";
+import Apply from "./pages/Apply";
 import { Privacy, Terms } from "./pages/Legal";
 
 function NotFound() {
@@ -35,6 +37,8 @@ createRoot(document.getElementById("root")!).render(
               <Route path="login" element={<Login />} />
               <Route path="reset-password" element={<ResetPassword />} />
               <Route path="my" element={<MyDashboard />} />
+              <Route path="welcome" element={<Welcome />} />
+              <Route path="apply" element={<Apply />} />
               <Route path="profile" element={<ProfileEditor />} />
               <Route path="client/:id" element={<ClientPublicPage />} />
               <Route path="messages" element={<Messages />} />

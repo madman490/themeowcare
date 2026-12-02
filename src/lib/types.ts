@@ -20,6 +20,9 @@ export interface Profile {
   suspended_at: string | null;
   suspended_reason: string | null;
   created_at: string;
+  /** what they chose at onboarding; null until they have */
+  account_type: "client" | "provider" | null;
+  onboarded_at: string | null;
 }
 
 export interface Sitter {
@@ -51,6 +54,10 @@ export interface Sitter {
   groom_at_home: boolean;
   groom_at_place: boolean;
   groom_place_area: string;
+  /** providers apply; only approved profiles are public, bookable and can apply to jobs */
+  approval_status: "draft" | "pending" | "interview" | "approved" | "rejected";
+  approval_note: string | null;
+  reviewed_at: string | null;
   /** grooming prices, loaded from provider_services where needed */
   grooming?: Partial<Record<GroomService, number>>;
   created_at: string;
@@ -163,7 +170,16 @@ export type NotificationKind =
   | "account_deleted"
   | "booking_done_by_sitter"
   | "booking_done_by_client"
-  | "booking_problem";
+  | "booking_problem"
+  | "welcome_client"
+  | "application_received"
+  | "application_approved"
+  | "application_rejected"
+  | "application_interview"
+  | "admin_new_user"
+  | "admin_new_application"
+  | "admin_application_resubmitted"
+  | "admin_account_deleted";
 
 export interface AppNotification {
   id: string;
@@ -269,4 +285,24 @@ export interface ProviderPhoto {
   caption: string;
   service: "sitting" | "grooming" | null;
   created_at: string;
+}
+
+/** A sitter/groomer's application (provider_applications); documents are paths in the private applicant-docs bucket. */
+export interface ProviderApplication {
+  id: string;
+  date_of_birth: string | null;
+  answers: Partial<Record<"experience" | "not_eating" | "medication" | "escape" | "grooming_stress", string>>;
+  id_front_path: string | null;
+  id_back_path: string | null;
+  selfie_path: string | null;
+  record_path: string | null;
+  cert_paths: string[];
+  interview_slots: string[];
+  interview_mode: "in_person" | "video" | null;
+  agreed_conduct: boolean;
+  agreed_truth: boolean;
+  agreed_checks: boolean;
+  submitted_at: string | null;
+  interview_at: string | null;
+  updated_at: string;
 }

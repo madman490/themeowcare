@@ -52,7 +52,7 @@ function PhotoRow({ p, onChange }: { p: ProviderPhoto; onChange: () => void }) {
 }
 
 /** Upload, caption and delete photos of past work. `sitterId` is whose gallery (the provider, or an admin editing them). */
-export function GalleryEditor({ sitterId }: { sitterId: string }) {
+export function GalleryEditor({ sitterId, onCount }: { sitterId: string; onCount?: (n: number) => void }) {
   const { t } = useI18n();
   const [photos, setPhotos] = useState<ProviderPhoto[] | null>(null);
   const [consent, setConsent] = useState(false);
@@ -61,6 +61,8 @@ export function GalleryEditor({ sitterId }: { sitterId: string }) {
 
   const load = useCallback(async () => setPhotos(await loadPhotos(sitterId)), [sitterId]);
   useEffect(() => { load(); }, [load]);
+  // lets the application step show the live count
+  useEffect(() => { if (photos) onCount?.(photos.length); }, [photos, onCount]);
 
   async function upload(files: FileList) {
     setMsg(null);
