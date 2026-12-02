@@ -1,0 +1,19 @@
+<!doctype html>
+<html><body style="margin:0;background:#fbf7f2;font-family:Poppins,Arial,Helvetica,sans-serif;color:#3b2a1f">
+<div style="max-width:520px;margin:0 auto;padding:28px 20px">
+  <img src="https://themeowcare.vercel.app/brand/meowork-logo@300.png" width="150" height="34" alt="Meowork" style="display:block;border:0;margin-bottom:20px">
+  <div style="background:#ffffff;border-radius:18px;padding:26px 24px;border:1px solid #e8ddd1">
+{{ if eq (printf "%v" .Data.language) "en" }}
+    <h1 style="font-size:21px;margin:0 0 14px;color:#3b2a1f">You're invited to Meowork</h1>
+    <p style="margin:0 0 10px;line-height:1.55">You've been invited to create an account on Meowork, the cat care marketplace. Tap the button below to accept.</p><p style="margin:20px 0 0"><a href="{{ .ConfirmationURL }}" style="background:#3b2a1f;color:#fbf7f2;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">Accept invitation</a></p>
+    <p style="margin:22px 0 0;font-size:13px;line-height:1.5;color:#75665b">If you weren't expecting this invitation, you can ignore this email.</p>
+  </div>
+  <p style="font-size:12px;color:#75665b;margin:18px 0 0">Meowork · The cat care marketplace · Created by The Meowtel</p>
+{{ else }}
+    <h1 style="font-size:21px;margin:0 0 14px;color:#3b2a1f">Jeni ftuar në Meowork</h1>
+    <p style="margin:0 0 10px;line-height:1.55">Jeni ftuar të krijoni një llogari në Meowork, platformën e kujdesit për macet. Klikoni butonin më poshtë për ta pranuar.</p><p style="margin:20px 0 0"><a href="{{ .ConfirmationURL }}" style="background:#3b2a1f;color:#fbf7f2;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">Prano ftesën</a></p>
+    <p style="margin:22px 0 0;font-size:13px;line-height:1.5;color:#75665b">Nëse nuk e prisnit këtë ftesë, mund ta injoroni këtë email.</p>
+  </div>
+  <p style="font-size:12px;color:#75665b;margin:18px 0 0">Meowork · Platforma e kujdesit për macet · Krijuar nga The Meowtel</p>
+{{ end }}
+</div></body></html>

@@ -1,0 +1,6 @@
+confirm-sign-up: Meowork: Konfirmoni email-in / Confirm your email
+reset-password: Meowork: Rivendosni fjalëkalimin / Reset your password
+magic-link: Meowork: Linku për të hyrë / Your sign-in link
+change-email-address: Meowork: Konfirmoni email-in e ri / Confirm your new email
+invite-user: Meowork: Jeni ftuar / You're invited
+reauthentication: Meowork: Kodi juaj i konfirmimit / Your confirmation code
