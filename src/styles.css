@@ -215,7 +215,8 @@ footer .logo-img { height: 22px; width: auto; margin-bottom: 4px; }
 .search-card h2 { font-size: 1.35rem; }
 .search-card .filters { margin: 0; padding: 0; border: 0; background: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .search-card .btn { width: 100%; padding-block: 14px; font-size: 1.02rem; }
-.peek { position: absolute; top: -62px; right: 34px; width: 120px; height: 70px; pointer-events: none; }
+.search-card:has(.peek-cats) { margin-top: 118px; }
+.peek-cats { position: absolute; left: 50%; bottom: calc(100% - 14px); transform: translateX(-50%); width: 88%; height: auto; pointer-events: none; z-index: 1; }
 .field input, .field select, .field textarea { border-radius: 12px; background: var(--bg); border: 1.5px solid var(--line); padding: 11px 12px; }
 .field { font-weight: 600; }
 
@@ -321,7 +322,8 @@ dialog { border-radius: 28px; }
 @media (max-width: 480px) {
   .search-card { padding: 20px; }
   .search-card .filters { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .peek { right: 20px; }
+  .search-card:has(.peek-cats) { margin-top: 96px; }
+  .peek-cats { width: 94%; }
 }
 
 /* ===== Real app additions ===== */

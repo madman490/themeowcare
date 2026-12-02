@@ -15,17 +15,9 @@ function priceFor(s: Sitter, service: Service | ""): number | null {
   return (s.offers_sitting ? lowestPrice(s) : null) ?? lowestGroomPrice(s);
 }
 
+/** Four real cats resting their paws on the top edge of the search card. */
 function PeekingCat() {
-  return (
-    <svg className="peek" viewBox="0 0 120 70" aria-hidden="true">
-      <path d="M14 70 V30 L26 6 L44 24 Q60 18 76 24 L94 6 L106 30 V70 Z" fill="var(--honey)" />
-      <path d="M24 16 L30 28 L36 22 Z M96 16 L90 28 L84 22 Z" fill="var(--accent)" />
-      <path d="M42 44 q6 -6 12 0 M66 44 q6 -6 12 0" stroke="var(--honey-ink)" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-      <path d="M56 52 h8 l-4 5 z" fill="var(--accent)" />
-      <ellipse cx="30" cy="68" rx="12" ry="7" fill="var(--honey)" stroke="var(--honey-ink)" strokeWidth="2" />
-      <ellipse cx="90" cy="68" rx="12" ry="7" fill="var(--honey)" stroke="var(--honey-ink)" strokeWidth="2" />
-    </svg>
-  );
+  return <img className="peek-cats" src="/brand/peek-cats.webp" width={1000} height={349} alt="" aria-hidden="true" />;
 }
 /** Line icons for the service tiles, drawn in the current text colour. */
 function TileIcon({ kind }: { kind: "sitters" | "groomers" | "request" | "hotel" | "transport" }) {
