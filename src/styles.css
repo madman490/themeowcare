@@ -517,3 +517,25 @@ label.btn.is-disabled { opacity: .45; cursor: not-allowed; }
   .svc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: -28px; gap: 10px; }
   .svc-request { grid-column: 1 / -1; }
 }
+
+/* signed-out header on phones: logo, the two tabs and a menu (language, log in, sign up) on one line */
+.guest-menu { display: none; }
+.guest-dropdown { width: 220px; display: grid; gap: 2px; }
+.guest-signup { margin-top: 6px; text-align: center; }
+@media (max-width: 560px) {
+  .top.guest .top-inner { flex-wrap: nowrap; height: 58px; padding-block: 0; gap: 8px; }
+  .top.guest .logo { flex: none; }
+  .top.guest .logo-img { height: 20px; }
+  .top.guest .tabs { order: 0; width: auto; min-width: 0; flex: 0 1 auto; }
+  .top.guest .tabs a { flex: none; padding: 6px 9px; font-size: .8rem; }
+  .top.guest .guest-full { display: none; }
+  .top.guest .guest-menu { display: block; }
+}
+@media (max-width: 380px) {
+  .top.guest .top-inner { gap: 6px; }
+  .top.guest .logo-img { height: 18px; }
+  .top.guest .tabs a { padding: 6px 7px; font-size: .76rem; }
+  .top.guest .icon-btn { width: 36px; height: 36px; }
+}
+#services { scroll-margin-top: 76px; }
+

@@ -142,7 +142,7 @@ export default function Home() {
         </div>
       </div>
 
-      <nav className="wrap svc-tiles" aria-label={t("tile.label")}>
+      <nav id="services" className="wrap svc-tiles" aria-label={t("tile.label")}>
         <button type="button" className="svc-tile" aria-pressed={onlySitting} onClick={pickSitters}>
           <TileIcon kind="sitters" /><strong>{t("tile.sitters")}</strong><span>{t("tile.sittersP")}</span>
         </button>

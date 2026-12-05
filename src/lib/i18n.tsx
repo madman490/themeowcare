@@ -3,7 +3,7 @@ import type { Lang } from "./types";
 
 const sq = {
   "nav.find": "Gjej shërbime", "nav.home": "Kryefaqja", "nav.bookings": "Rezervimet e mia", "nav.sitters": "Gjej punë", "nav.admin": "Admin",
-  "nav.login": "Hyr", "nav.signup": "Regjistrohu", "nav.account": "Llogaria", "nav.logout": "Dil", "nav.notifications": "Njoftimet",
+  "nav.login": "Hyr", "nav.menu": "Menyja", "nav.signup": "Regjistrohu", "nav.account": "Llogaria", "nav.logout": "Dil", "nav.notifications": "Njoftimet",
 
   "hero.eyebrow": "🐾 Krijuar nga The Meowtel, hoteli i maceve në Tiranë",
   "hero.t1": "Çdo mace. Çdo kujdes. ", "hero.t2": "Në një vend.",
@@ -20,11 +20,11 @@ const sq = {
   "how.1t": "Zgjidhni kujdestarin ose groomer-in", "how.1p": "Filtroni sipas qytetit dhe shërbimit; lexoni profilet, vlerësimet dhe shikoni foto nga punët e tyre.",
   "how.2t": "Dërgoni kërkesën", "how.2p": "Për kujdesin zgjidhni datat, për grooming ditën dhe orën. Kostoja shfaqet menjëherë.",
   "how.3t": "Bisedoni dhe njihuni", "how.3p": "Bisedoni në platformë dhe bëni takimin falas të njohjes para se të fillojë kujdesi.",
-  "how.4t": "Macja në duar të mira", "how.4p": "Merrni foto pas vizitave, konfirmoni kur përfundon dhe lini një vlerësim.",
+  "how.4t": "Macja në duar të sigurta", "how.4p": "Merrni foto pas vizitave, konfirmoni kur përfundon dhe lini një vlerësim.",
   "values.title": "Ndërtuar rreth një specieje, bërë si duhet.",
   "values.lead": "Meowork vjen nga e njëjta familje si The Meowtel. Të njëjtat parime, tani në shtëpinë tuaj.",
   "values.1t": "Vetëm mace", "values.1p": "Kujdestarët dhe groomer-at tanë janë të specializuar për mace: qetësi, durim dhe respekt për karakterin e çdo maceje.",
-  "values.2t": "Të verifikuar nga The Meowtel", "values.2p": "Ekipi i The Meowtel takon kujdestarët dhe groomer-at para se t'u japë shenjën e verifikimit.",
+  "values.2t": "Të verifikuar nga The Meowtel", "values.2p": "Ekipi i The Meowtel takon kujdestarët dhe groomer-at dhe verifikon identitetin e tyre para se t'u japë shenjën e verifikimit.",
   "values.3t": "Çmime dhe foto të vërteta", "values.3p": "Çdo profil tregon çmimet në Lek dhe foto nga punët e mëparshme. Asnjë tarifë e fshehur.",
   "hotel.title": "Preferoni një hotel për macen?",
   "hotel.p": "The Meowtel është hoteli i parë dhe i vetëm për mace në Tiranë: suita private me xham, kujdes 24/7 dhe foto 3 herë në ditë.",
@@ -421,7 +421,7 @@ type Key = keyof typeof sq;
 
 const en: Record<Key, string> = {
   "nav.find": "Find Services", "nav.home": "Home", "nav.bookings": "My bookings", "nav.sitters": "Find Jobs", "nav.admin": "Admin",
-  "nav.login": "Log in", "nav.signup": "Sign up", "nav.account": "Account", "nav.logout": "Log out", "nav.notifications": "Notifications",
+  "nav.login": "Log in", "nav.menu": "Menu", "nav.signup": "Sign up", "nav.account": "Account", "nav.logout": "Log out", "nav.notifications": "Notifications",
 
   "hero.eyebrow": "🐾 Created by The Meowtel, Tirana's cat hotel",
   "hero.t1": "Every cat. Every care. ", "hero.t2": "One place.",
@@ -438,11 +438,11 @@ const en: Record<Key, string> = {
   "how.1t": "Choose a sitter or groomer", "how.1p": "Filter by city and service; read profiles and reviews, and see photos of their work.",
   "how.2t": "Send your request", "how.2p": "Pick dates for sitting, or a day and time for grooming. You see the cost straight away.",
   "how.3t": "Chat and meet", "how.3p": "Chat on the platform and do the free meet & greet before the care starts.",
-  "how.4t": "Your cat in good hands", "how.4p": "Get photos after visits, confirm when it's done and leave a review.",
+  "how.4t": "Your cat in safe hands", "how.4p": "Get photos after visits, confirm when it's done and leave a review.",
   "values.title": "Built around one species, done right.",
   "values.lead": "Meowork comes from the same family as The Meowtel. The same principles, now in your home.",
   "values.1t": "Cats only", "values.1p": "Our sitters and groomers specialise in cats: calm handling, patience and respect for every cat's character.",
-  "values.2t": "Verified by The Meowtel", "values.2p": "The Meowtel team meets sitters and groomers before giving them the verified badge.",
+  "values.2t": "Verified by The Meowtel", "values.2p": "The Meowtel team meets sitters and groomers and verifies their identity before giving them the verified badge.",
   "values.3t": "Real prices, real photos", "values.3p": "Every profile shows prices in Lek and photos of past work. No hidden fees.",
   "hotel.title": "Prefer a hotel stay?",
   "hotel.p": "The Meowtel is Tirana's first and only cat hotel: private glass-front suites, 24/7 care and photos 3 times a day.",

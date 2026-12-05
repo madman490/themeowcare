@@ -91,6 +91,29 @@ function AccountMenu({ sitterBadge }: { sitterBadge: number }) {
   );
 }
 
+/** Signed-out visitors on phones: language, log in and sign up in one menu next to the tabs. */
+function GuestMenu() {
+  const { t, lang, setLang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const ref = useClickOutside(() => setOpen(false));
+  return (
+    <div className="rel guest-menu" ref={ref}>
+      <button type="button" className="icon-btn" aria-label={t("nav.menu")} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d={open ? "M6 6l12 12M18 6 6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
+      </button>
+      {open && (
+        <div className="menu guest-dropdown" role="menu">
+          <button type="button" className="menu-item" onClick={() => { setLang(lang === "sq" ? "en" : "sq"); setOpen(false); }}>
+            🌐 {lang === "sq" ? "English" : "Shqip"}
+          </button>
+          <Link className="menu-item" to="/login" onClick={() => setOpen(false)}>{t("nav.login")}</Link>
+          <Link className="btn guest-signup" to="/login?mode=signup" onClick={() => setOpen(false)}>{t("nav.signup")}</Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Suspended({ reason }: { reason: string | null }) {
   const { t } = useI18n();
   const { signOut } = useAuth();
@@ -113,9 +136,21 @@ export default function Layout() {
   const { userId, profile, mySitter, sitterReady, notifications } = useAuth();
   const location = useLocation();
   const { pathname } = location;
+  const navigate = useNavigate();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // a page can be opened at a section (e.g. "Find services" on phones goes to the service tiles)
+    const target = (location.state as { scrollTo?: string } | null)?.scrollTo;
+    if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: "start" }));
+    else window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+  // on phones the search card fills the first screen, so "Find services" takes people straight to the service tiles
+  const findServices = (e: React.MouseEvent) => {
+    if (!window.matchMedia("(max-width: 560px)").matches) return;
+    e.preventDefault();
+    if (pathname === "/") document.getElementById("services")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else navigate("/", { state: { scrollTo: "services" } });
+  };
   const unread = (kinds: string[]) => notifications.filter((n) => !n.read_at && kinds.includes(n.kind)).length;
   // what's new on "My sitter profile" (updates from us, the verified badge) vs on the Dashboard (bookings, requests, jobs)
   const sitterBadge = unread(["announcement", "sitter_verified"]);
@@ -147,7 +182,7 @@ export default function Layout() {
 
   return (
     <>
-      <header className="top">
+      <header className={"top" + (userId ? "" : " guest")}>
         <div className="wrap top-inner">
           <Link to={home} className="logo" aria-label="Meowork"><Logo /></Link>
           <nav className="tabs">
@@ -160,7 +195,7 @@ export default function Layout() {
               <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>
               <NavLink to="/jobs">{t("nav.sitters")}</NavLink>
             </> : <>
-              <NavLink to="/" end>{t("nav.find")}</NavLink>
+              <NavLink to="/" end onClick={findServices}>{t("nav.find")}</NavLink>
               {userId && <NavLink to="/my">{t("nav.dashboard")}{dashBadge > 0 && <span className="badge">{dashBadge}</span>}</NavLink>}
               {/* signed-in people without a sitter profile get the sign-up form instead of the job board */}
               {userId && sitterReady && !mySitter
@@ -169,7 +204,7 @@ export default function Layout() {
             </>}
           </nav>
           <div className="top-actions">
-            <button className="lang" type="button" onClick={() => setLang(lang === "sq" ? "en" : "sq")}>{lang === "sq" ? "EN" : "SQ"}</button>
+            <button className={"lang" + (userId ? "" : " guest-full")} type="button" onClick={() => setLang(lang === "sq" ? "en" : "sq")}>{lang === "sq" ? "EN" : "SQ"}</button>
             {userId ? (
               <>
                 {!isAdmin && (
@@ -182,8 +217,9 @@ export default function Layout() {
               </>
             ) : (
               <>
-                <Link className="btn btn-sm btn-ghost" to="/login">{t("nav.login")}</Link>
-                <Link className="btn btn-sm" to="/login?mode=signup">{t("nav.signup")}</Link>
+                <Link className="btn btn-sm btn-ghost guest-full" to="/login">{t("nav.login")}</Link>
+                <Link className="btn btn-sm guest-full" to="/login?mode=signup">{t("nav.signup")}</Link>
+                <GuestMenu />
               </>
             )}
           </div>
