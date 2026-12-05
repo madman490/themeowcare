@@ -19,6 +19,8 @@ import ProfileEditor, { ClientPublicPage } from "./pages/ClientProfile";
 import Welcome from "./pages/Welcome";
 import Apply from "./pages/Apply";
 import { Privacy, Terms } from "./pages/Legal";
+import { BlogList, BlogPostPage } from "./pages/Blog";
+import Faq from "./pages/Faq";
 
 function NotFound() {
   const { t } = useI18n();
@@ -53,6 +55,9 @@ createRoot(document.getElementById("root")!).render(
               <Route path="admin" element={<Admin />} />
               <Route path="privacy" element={<Privacy />} />
               <Route path="terms" element={<Terms />} />
+              <Route path="blog" element={<BlogList />} />
+              <Route path="blog/:slug" element={<BlogPostPage />} />
+              <Route path="faq" element={<Faq />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

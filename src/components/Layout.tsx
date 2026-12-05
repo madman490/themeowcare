@@ -230,14 +230,34 @@ export default function Layout() {
       </main>
       <footer>
         <div className="wrap foot">
-          <div>
-            <Logo height={22} /><br /><span>{t("footer")}</span>
-            <br /><Link to="/privacy">{t("legal.privacy")}</Link> · <Link to="/terms">{t("legal.terms")}</Link>
+          <div className="foot-brand">
+            <Logo height={32} />
+            <p>{t("foot.tagline")}</p>
+            <p className="foot-by">{t("foot.by")} <a href="https://themeowtel.al" target="_blank" rel="noopener">The Meowtel</a></p>
           </div>
-          <div>
-            <a href="https://themeowtel.al" target="_blank" rel="noopener">themeowtel.al</a> · Instagram @themeowtel.al
-            <br />WhatsApp: +355 68 990 0950
+          <nav className="foot-col" aria-label={t("foot.explore")}>
+            <h2>{t("foot.explore")}</h2>
+            <Link to="/">{t("nav.find")}</Link>
+            <Link to="/jobs">{t("nav.sitters")}</Link>
+            <Link to="/requests/new">{t("tile.request")}</Link>
+            <a href="https://themeowtel.al" target="_blank" rel="noopener">{t("tile.hotel")}</a>
+          </nav>
+          <nav className="foot-col" aria-label={t("foot.resources")}>
+            <h2>{t("foot.resources")}</h2>
+            <Link to="/blog">Blog</Link>
+            <Link to="/faq">{t("faq.title")}</Link>
+          </nav>
+          <div className="foot-col">
+            <h2>{t("foot.contact")}</h2>
+            <a href="https://wa.me/355689900950" target="_blank" rel="noopener">WhatsApp · +355 68 990 0950</a>
+            <a href="https://instagram.com/themeowtel.al" target="_blank" rel="noopener">Instagram · @themeowtel.al</a>
+            <a href="https://themeowtel.al" target="_blank" rel="noopener">themeowtel.al</a>
           </div>
+        </div>
+        <div className="wrap foot-bottom">
+          <span>© {new Date().getFullYear()} Meowork · {t("foot.rights")}</span>
+          <span className="foot-made">{t("foot.made")}</span>
+          <span className="foot-legal"><Link to="/privacy">{t("legal.privacy")}</Link><Link to="/terms">{t("legal.terms")}</Link></span>
         </div>
       </footer>
     </>

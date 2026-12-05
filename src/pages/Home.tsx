@@ -5,6 +5,7 @@ import { useI18n } from "../lib/i18n";
 import { groomingPrices, SITTER_COLUMNS, supabase } from "../lib/supabase";
 import type { Rating, Service, Sitter } from "../lib/types";
 import { Empty, SitterCard } from "../components/ui";
+import { FAQ, FaqList } from "./Faq";
 
 type Sort = "rating" | "price" | "new";
 
@@ -32,7 +33,7 @@ function TileIcon({ kind }: { kind: "sitters" | "groomers" | "request" | "hotel"
 }
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [sitters, setSitters] = useState<Sitter[] | null>(null);
   const [ratings, setRatings] = useState<Map<string, Rating>>(new Map());
   const [photoCounts, setPhotoCounts] = useState<Map<string, number>>(new Map());
@@ -207,6 +208,17 @@ export default function Home() {
               <div className="value" key={n}><h3>{t(`values.${n}t`)}</h3><p>{t(`values.${n}p`)}</p></div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="faq-home">
+        <div className="wrap faq-home-inner">
+          <div>
+            <h2>{t("faq.homeT")}</h2>
+            <p className="muted">{t("faq.lead")}</p>
+            <Link className="faq-all" to="/faq">{t("faq.all")}</Link>
+          </div>
+          <FaqList items={FAQ[lang][0].items.slice(1, 6)} />
         </div>
       </section>
 

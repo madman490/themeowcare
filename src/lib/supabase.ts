@@ -105,3 +105,11 @@ export async function clientPublic(ids: string[]): Promise<Map<string, ClientPub
 
 /** Private bucket for applicants' documents (ID, selfie, criminal record, certificates): applicant and admins only. */
 export const DOCS_BUCKET = "applicant-docs";
+
+/** Public bucket for blog cover photos (admins upload). */
+export const BLOG_BUCKET = "blog-covers";
+
+export function blogCoverUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return supabase.storage.from(BLOG_BUCKET).getPublicUrl(path).data.publicUrl;
+}

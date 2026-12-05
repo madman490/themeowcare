@@ -9,10 +9,11 @@ import { ConfirmButton, Empty, JobPill, Status, StatusPill, Verified } from "../
 import RequireLogin from "../components/RequireLogin";
 import { GalleryEditor } from "../components/Gallery";
 import { Availability, SitterForm } from "./Dashboard";
+import BlogAdmin from "./AdminBlog";
 
 type Msg = { ok: boolean; text: string } | null;
-type Tab = "overview" | "accounts" | "bookings" | "jobs" | "chats" | "reviews" | "news";
-const TABS: Tab[] = ["overview", "accounts", "bookings", "jobs", "chats", "reviews", "news"];
+type Tab = "overview" | "accounts" | "bookings" | "jobs" | "chats" | "reviews" | "news" | "blog";
+const TABS: Tab[] = ["overview", "accounts", "bookings", "jobs", "chats", "reviews", "news", "blog"];
 const STATUSES: BookingStatus[] = ["pending", "accepted", "declined", "cancelled", "completed"];
 
 /** "3 Dec → 5 Dec" for sitting, "3 Dec, 10:00" for a grooming appointment. */
@@ -715,6 +716,7 @@ function AdminInner() {
         {tab === "chats" && <Chats />}
         {tab === "reviews" && <Reviews />}
         {tab === "news" && <News />}
+        {tab === "blog" && <BlogAdmin />}
       </div>
     </div>
   );

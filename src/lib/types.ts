@@ -306,3 +306,18 @@ export interface ProviderApplication {
   interview_at: string | null;
   updated_at: string;
 }
+
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title_sq: string;
+  title_en: string;
+  excerpt_sq: string;
+  excerpt_en: string;
+  body_sq: string;
+  body_en: string;
+  cover_path: string | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
