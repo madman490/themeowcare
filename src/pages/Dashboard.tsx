@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { CITIES, datesBetween, GROOM_SERVICES, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, locale } from "../lib/format";
+import { CITIES, datesBetween, GROOM_SERVICES, fmtDay, fmtStamp, lek, normalizePhone, SKILLS, SPOKEN, todayISO, toISO, WEEK, fmtMonth } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, bookingPhones, clientPublic, errorMessage, PHOTO_BUCKET, supabase } from "../lib/supabase";
 import type { Announcement, Booking, BookingStatus, ClientPublic, GroomService, Sitter, Skill, SpokenLanguage } from "../lib/types";
@@ -151,7 +151,7 @@ export function Availability({ sitter }: { sitter: Sitter }) {
         <div className="cal">
           <div className="cal-head">
             <button className="btn btn-ghost btn-sm" type="button" aria-label={t("avail.prev")} onClick={() => go(-1)}>←</button>
-            <strong>{first.toLocaleDateString(locale(lang), { month: "long", year: "numeric", timeZone: "UTC" })}</strong>
+            <strong>{fmtMonth(first, lang)}</strong>
             <button className="btn btn-ghost btn-sm" type="button" aria-label={t("avail.next")} onClick={() => go(1)}>→</button>
           </div>
           <div className="cal-grid">

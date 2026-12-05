@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { locale } from "../lib/format";
+import { fmtChatTime } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { CHAT_BUCKET, CHAT_MAX_BYTES, channelName, clientPublic, errorMessage, supabase } from "../lib/supabase";
 import type { ChatMessage, ClientPublic, Conversation, Lang } from "../lib/types";
@@ -12,11 +12,7 @@ type Msg = { ok: boolean; text: string } | null;
 
 /** "14:05" today, otherwise "27 Nov, 14:05". */
 function fmtTime(iso: string, lang: Lang) {
-  const d = new Date(iso);
-  const time = d.toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString()
-    ? time
-    : `${d.toLocaleDateString(locale(lang), { day: "numeric", month: "short" })}, ${time}`;
+  return fmtChatTime(iso, lang);
 }
 
 /** The other person in a conversation, as the viewer sees them (admins see the sitter). */

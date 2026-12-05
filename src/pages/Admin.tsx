@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { fmtClock, fmtDay, fmtStamp, lek, normalizePhone } from "../lib/format";
+import { fmtClock, fmtDateTime, fmtDay, fmtStamp, lek, normalizePhone } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { BOOKING_COLUMNS, DOCS_BUCKET, errorMessage, PHOTO_BUCKET, PROFILE_BUCKET, SITTER_COLUMNS, sitterContacts, supabase } from "../lib/supabase";
 import type { AdminAccount, Announcement, Booking, BookingStatus, ChatReport, JobRequest, Lang, Profile, ProviderApplication, Review, Sitter } from "../lib/types";
@@ -213,7 +213,7 @@ function ApplicationReview({ sitter, onChange }: { sitter: Sitter; onChange: () 
 
   if (app === undefined) return <p className="muted">{t("loading")}</p>;
   if (app === null) return <p className="muted">{t("adm.noApplication")}</p>;
-  const when = (iso: string) => new Date(iso).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Tirane" });
+  const when = (iso: string) => fmtDateTime(iso, lang, "Europe/Tirane");
   const age = app.date_of_birth ? Math.floor((Date.now() - new Date(app.date_of_birth).getTime()) / (365.25 * 86400000)) : null;
   const docs: [string, string | null][] = [[t("app.idFront"), app.id_front_path], [t("app.idBack"), app.id_back_path], [t("app.selfie"), app.selfie_path], [t("app.record"), app.record_path]];
   const keys = ["experience", "not_eating", "medication", "escape", "grooming_stress"] as const;

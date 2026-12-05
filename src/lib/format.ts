@@ -51,10 +51,51 @@ export function datesBetween(a: string, b: string): string[] {
 }
 
 export const locale = (lang: Lang) => (lang === "sq" ? "sq-AL" : "en-GB");
-export const fmtDay = (s: string, lang: Lang) =>
-  parseISO(s).toLocaleDateString(locale(lang), { day: "numeric", month: "short", timeZone: "UTC" });
-export const fmtStamp = (s: string, lang: Lang) =>
-  new Date(s).toLocaleDateString(locale(lang), { day: "numeric", month: "short", year: "numeric" });
+
+// Albanian dates are written out by hand: many browsers have no Albanian date data and would
+// otherwise show "Dec 5, 2026, 3:30 PM". English uses the browser (en-GB is always available).
+const SQ_MONTHS = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
+const SQ_MONTHS_SHORT = ["jan", "shk", "mar", "pri", "maj", "qer", "korr", "gush", "sht", "tet", "nën", "dhj"];
+
+/** Day, month (0-11), year and "HH:MM" of a moment, in the given time zone (the browser's by default). */
+function dateParts(d: Date, timeZone?: string) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { day: Number(p.day), month: Number(p.month) - 1, year: Number(p.year), time: `${p.hour}:${p.minute}` };
+}
+
+/** A calendar day ("2026-12-05") as "5 dhj" / "5 Dec". */
+export const fmtDay = (s: string, lang: Lang) => {
+  if (lang !== "sq") return parseISO(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const p = dateParts(parseISO(s), "UTC");
+  return `${p.day} ${SQ_MONTHS_SHORT[p.month]}`;
+};
+/** A moment as a date: "5 dhjetor 2026" / "5 Dec 2026". */
+export const fmtStamp = (s: string, lang: Lang) => {
+  if (lang !== "sq") return new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const p = dateParts(new Date(s));
+  return `${p.day} ${SQ_MONTHS[p.month]} ${p.year}`;
+};
+/** A moment with its time: "5 dhjetor 2026, 15:30" / "5 Dec 2026, 15:30". */
+export const fmtDateTime = (s: string, lang: Lang, timeZone?: string) => {
+  if (lang !== "sq") return new Date(s).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone });
+  const p = dateParts(new Date(s), timeZone);
+  return `${p.day} ${SQ_MONTHS[p.month]} ${p.year}, ${p.time}`;
+};
+/** For chat: just "15:30" today, otherwise "5 dhj, 15:30" / "5 Dec, 15:30". */
+export const fmtChatTime = (s: string, lang: Lang) => {
+  const d = new Date(s), p = dateParts(d);
+  if (d.toDateString() === new Date().toDateString()) return p.time;
+  const day = lang === "sq" ? `${p.day} ${SQ_MONTHS_SHORT[p.month]}` : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${day}, ${p.time}`;
+};
+/** A month heading for calendars: "Dhjetor 2026" / "December 2026" (the date is read in UTC). */
+export const fmtMonth = (d: Date, lang: Lang) => {
+  if (lang !== "sq") return d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const p = dateParts(d, "UTC"), m = SQ_MONTHS[p.month];
+  return `${m[0].toUpperCase()}${m.slice(1)} ${p.year}`;
+};
 
 /** Dates in the range the sitter does not work (weekday off or blocked). */
 export function unavailableDates(s: Pick<Sitter, "weekdays">, blocked: Set<string>, a: string, b: string): string[] {

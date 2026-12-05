@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { fmtStamp, todayISO } from "../lib/format";
+import { fmtDateTime, fmtStamp, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { DOCS_BUCKET, errorMessage, supabase } from "../lib/supabase";
 import type { ProviderApplication } from "../lib/types";
@@ -148,7 +148,7 @@ function ApplyInner() {
     draft: t("app.status.draft"),
     pending: t("app.status.pending", { date: app.submitted_at ? fmtStamp(app.submitted_at, lang) : "" }),
     interview: t("app.status.interview", {
-      when: app.interview_at ? new Date(app.interview_at).toLocaleString(lang === "sq" ? "sq-AL" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "",
+      when: app.interview_at ? fmtDateTime(app.interview_at, lang) : "",
       mode: app.interview_mode ? t(`app.mode.${app.interview_mode}`) : "",
     }),
     approved: t("app.status.approved"),

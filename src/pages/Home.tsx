@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CITIES, lowestGroomPrice, lowestPrice, priceOf, SERVICES } from "../lib/format";
 import { useI18n } from "../lib/i18n";
+import { useAuth } from "../lib/auth";
+import { locateCity } from "../lib/nearestCity";
 import { groomingPrices, SITTER_COLUMNS, supabase } from "../lib/supabase";
 import type { Rating, Service, Sitter } from "../lib/types";
 import { Empty, SitterCard } from "../components/ui";
 import { FAQ, FaqList } from "./Faq";
 
-type Sort = "rating" | "price" | "new";
+type Sort = "rating" | "price" | "new" | "verified";
+const CITY_KEY = "mw.city"; // the city the person last picked ("" = all cities)
+const GEO_KEY = "mw.geoAsked"; // we asked this browser for its location once
+const NEAR_ME = "__near"; // the "Near me" choice in the City list
 
 /** The price a card is compared on: the chosen service, else sitting (per visit), else grooming (per service). */
 function priceFor(s: Sitter, service: Service | ""): number | null {
@@ -42,9 +47,47 @@ export default function Home() {
   const [service, setService] = useState<Service | "">("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState<Sort>("rating");
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [onlySitting, setOnlySitting] = useState(false);
+  const [locating, setLocating] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const { userId, mySitter } = useAuth();
+
+  // The city starts as the one the person last picked; otherwise the city on their profile;
+  // otherwise, for visitors, the nearest city to where they are (the browser asks them once).
+  const picked = useRef(false);
+  const chooseCity = (c: string) => {
+    picked.current = true;
+    setCity(c);
+    try { localStorage.setItem(CITY_KEY, c); } catch { /* private mode: just don't remember */ }
+  };
+  const autoCity = useCallback((c: string | null | undefined) => {
+    if (c && !picked.current && (CITIES as readonly string[]).includes(c)) setCity(c);
+  }, []);
+  const nearMe = async () => {
+    setLocating(true);
+    const c = await locateCity();
+    setLocating(false);
+    if (c) chooseCity(c);
+  };
+  useEffect(() => {
+    let saved: string | null = null, asked = false;
+    try { saved = localStorage.getItem(CITY_KEY); asked = localStorage.getItem(GEO_KEY) === "1"; } catch { /* ignore */ }
+    if (saved !== null) { picked.current = true; setCity((CITIES as readonly string[]).includes(saved) ? saved : ""); return; }
+    if (mySitter) return autoCity(mySitter.city);
+    if (userId) {
+      supabase.from("client_profiles").select("city").eq("id", userId).maybeSingle()
+        .then(({ data }) => autoCity((data as { city: string | null } | null)?.city));
+      return;
+    }
+    // visitors: ask for the location once; after that only use it when they already allowed it
+    (async () => {
+      let granted = false;
+      try { granted = (await navigator.permissions?.query({ name: "geolocation" }))?.state === "granted"; } catch { /* ignore */ }
+      if (!granted && asked) return;
+      try { localStorage.setItem(GEO_KEY, "1"); } catch { /* ignore */ }
+      autoCity(await locateCity());
+    })();
+  }, [userId, mySitter, autoCity]);
 
   useEffect(() => {
     (async () => {
@@ -71,7 +114,7 @@ export default function Home() {
     const out = sitters.filter((s) => {
       if (city && s.city !== city) return false;
       if (service && priceFor(s, service) == null) return false;
-      if (verifiedOnly && !s.verified) return false;
+      if (sort === "verified" && !s.verified) return false;
       if (onlySitting && !s.offers_sitting) return false;
       if (max) {
         const p = priceFor(s, service);
@@ -88,9 +131,9 @@ export default function Home() {
         || (rb?.count ?? 0) - (ra?.count ?? 0)
         || b.created_at.localeCompare(a.created_at);
     });
-  }, [sitters, ratings, city, service, maxPrice, sort, verifiedOnly, onlySitting]);
+  }, [sitters, ratings, city, service, maxPrice, sort, onlySitting]);
 
-  const reset = () => { setCity(""); setService(""); setMaxPrice(""); setVerifiedOnly(false); setOnlySitting(false); };
+  const reset = () => { chooseCity(""); setService(""); setMaxPrice(""); setSort("rating"); setOnlySitting(false); };
   const showResults = () => resultsRef.current?.scrollIntoView({ behavior: "smooth" });
   // the tiles toggle: a second click on the active one shows everyone again
   const pickSitters = () => { const on = !onlySitting; setOnlySitting(on); if (on && service === "grooming") setService(""); if (on) showResults(); };
@@ -114,7 +157,10 @@ export default function Home() {
             <h2>{t("search.title")}</h2>
             <div className="filters" role="search">
               <label className="field"><span>{t("f.city")}</span>
-                <select id="flt-city" value={city} onChange={(e) => setCity(e.target.value)}>
+                {/* "Near me" is the first choice in the list: picking it asks the browser for the location */}
+                <select id="flt-city" value={locating ? NEAR_ME : city} disabled={locating}
+                  onChange={(e) => (e.target.value === NEAR_ME ? nearMe() : chooseCity(e.target.value))}>
+                  <option value={NEAR_ME}>📍 {locating ? t("f.locating") : t("f.nearMe")}</option>
                   <option value="">{t("all.cities")}</option>
                   {CITIES.map((c) => <option key={c}>{c}</option>)}
                 </select>
@@ -128,13 +174,6 @@ export default function Home() {
               </label>
               <label className="field"><span>{t("f.maxPrice")}</span>
                 <input id="flt-max" type="number" min="0" step="100" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
-              </label>
-              <label className="field"><span>{t("f.sort")}</span>
-                <select id="flt-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                  <option value="rating">{t("sort.rating")}</option>
-                  <option value="price">{t("sort.price")}</option>
-                  <option value="new">{t("sort.new")}</option>
-                </select>
               </label>
             </div>
             <button className="btn" type="button" onClick={() => resultsRef.current?.scrollIntoView({ behavior: "smooth" })}>{t("search.cta")}</button>
@@ -169,7 +208,15 @@ export default function Home() {
           <p className="count" aria-live="polite">
             {sitters == null ? t("loading") : list.length === 1 ? t("count.one") : t("count.many", { n: list.length })}
           </p>
-          <label className="check"><input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} /> <span>{t("f.verified")}</span></label>
+          <label className="sort-pick">
+            <span className="sort-ico" aria-hidden="true">⇅</span>
+            <select id="flt-sort" aria-label={t("f.sort")} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              <option value="rating">{t("sort.rating")}</option>
+              <option value="price">{t("sort.price")}</option>
+              <option value="new">{t("sort.new")}</option>
+              <option value="verified">{t("f.verified")}</option>
+            </select>
+          </label>
         </div>
         <div className="grid">
           {sitters != null && !error && list.length === 0 && (

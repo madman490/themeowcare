@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { addDays, avatarColor, locale, fmtClock, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES, todayISO } from "../lib/format";
+import { addDays, avatarColor, fmtClock, fmtDateTime, fmtDay, lek, lowestGroomPrice, lowestPrice, priceOf, SERVICES, todayISO } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { errorMessage, photoUrl, profilePhotoUrl, supabase } from "../lib/supabase";
 import type { AppNotification, ApplicationStatus, Booking, BookingStatus, ClientPublic, GroomLocation, GroomService, JobRequest, JobStatus, Lang, Rating, Service, Sitter } from "../lib/types";
@@ -236,7 +236,7 @@ export function notificationText(n: AppNotification, t: ReturnType<typeof useI18
     title: d.title ?? d.reason ?? "",
     sender: d.sender_name ?? "",
     name: d.name ?? "",
-    when: d.at ? new Date(d.at).toLocaleString(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Tirane" }) : "",
+    when: d.at ? fmtDateTime(d.at, lang, "Europe/Tirane") : "",
   });
 }
 

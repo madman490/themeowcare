@@ -614,3 +614,12 @@ footer { background: var(--bg-alt); border-top: 1px solid var(--line); color: va
 .blog-lang { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; display: grid; gap: 12px; margin: 0; }
 .blog-lang legend { font-weight: 700; padding: 0 6px; }
 .blog-cover-preview { width: 100%; max-width: 360px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; }
+
+/* results list: one small sort pill beside the count */
+.search-card .filters .field:nth-child(3) { grid-column: 1 / -1; }
+.sort-pick { position: relative; display: inline-flex; align-items: center; border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; color: var(--muted); transition: border-color .15s; }
+.sort-pick:hover, .sort-pick:focus-within { border-color: var(--ink); }
+.sort-ico { position: absolute; left: 12px; font-size: .85rem; pointer-events: none; }
+.sort-pick::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.sort-pick select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 7px 32px 7px 30px; font: inherit; font-size: .9rem; font-weight: 600; color: var(--ink); cursor: pointer; border-radius: 999px; }
+.sort-pick select:focus { outline: none; }
